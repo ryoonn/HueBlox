@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Robux by hue</title>
+<meta name="claude:search" content="A Robux top-up order page with prices in Philippine pesos. Buyers type a Roblox username, pick 50 to 1,000 Robux, choose GCash, Maya or SPay, and copy a finished order to send to the seller. Painted lily pond header, paper-coloured form and purple price tags. Also known as a price list, game top-up store or voucher shop.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700&family=Playball&display=swap">
+<style>
+:root{color-scheme:light dark;--pond:light-dark(#2f6f97,#0f2c40);--deep:light-dark(#1d4c6c,#0a1f2e);--paper:light-dark(#f1f0ec,#1b3547);--card:light-dark(#ffffff,#254458);--ink:light-dark(#1c2430,#eef4f7);--soft:light-dark(#4d5a68,#b5c8d3);--rule:light-dark(#c9ccca,#42637a);--plum:light-dark(#735a9c,#b9a2e0);--onplum:light-dark(#ffffff,#20153a);--tape:#a9cbea;--bad:light-dark(#a8233f,#ff9fb0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding:24px 0 110px}
+body{margin:0;background:var(--pond);color:var(--ink);font:17px/1.5 Gabarito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,p,ol,dl,dd{margin:0}
+h2{font-size:22px;line-height:1.2;font-weight:700}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:1120px;margin-inline:auto;padding-inline:max(16px,4vw)}
+.main{min-height:52px;padding:12px 22px;border:0;border-radius:10px;background:var(--plum);color:var(--onplum);font-weight:700;cursor:pointer}
+.main:hover{filter:brightness(1.08)}
+:focus-visible{outline:3px solid #e58fae;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:relative;overflow:hidden;background:linear-gradient(#5d8f8a,#3f86ad 45%,#2f6f97);color:#fff}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hero .wrap{position:relative;padding-block:22px 150px}
+nav{display:flex;flex-wrap:wrap;gap:4px 24px}
+nav a{color:#fff;font-weight:500;padding:10px 0;text-decoration:none;text-shadow:0 1px 5px #0f3148}
+nav a:hover{text-decoration:underline}
+.hero h1{margin-top:clamp(36px,6vw,72px);font:400 clamp(58px,11vw,116px)/1 Playball,cursive;-webkit-text-stroke:12px #2a6d94;paint-order:stroke fill;padding-left:6px}
+.tape{display:inline-block;margin:18px 0 0 8px;padding:10px 26px;background:var(--tape);color:#17273a;font-size:20px;font-weight:500;transform:rotate(-1.5deg);clip-path:polygon(0 0,100% 4%,98.5% 30%,100% 55%,98.7% 80%,100% 100%,1% 96%,0 70%,1.4% 45%,0 22%)}
+</style>
+<header class="hero">
+  <svg id="pond" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+  <div class="wrap">
+    <nav aria-label="Page"><a href="#order">Order</a><a href="#how">How to order</a><a href="#questions">Questions</a></nav>
+    <h1>Robux by hue</h1>
+    <p class="tape">Via username only</p>
+  </div>
+</header>
+<script>
+{
+  let s=7;const r=()=>(s=s*16807%2147483647)/2147483647,pick=a=>a[r()*a.length|0];
+  const top=['#7fa56b','#4f7f5b','#a9bf7c','#39695f','#6f8fb0'],mid=['#5b9cc0','#3a78a3','#8fb6cf','#7c7fb5','#4a8f94','#2c6289'],low=['#24597e','#3a7ca3','#5a6aa3','#2f7f86','#6fa3c4'];
+  let o='';
+  for(let i=0;i<620;i++){
+    const y=r()*520,x=r()*1240-20,w=24+r()*70,c=pick(y<110?top:y<330?mid:low);
+    o+=`<path d="M${x|0} ${y|0}q${w/2|0} ${(r()*12-6)|0} ${w|0} ${(r()*6-3)|0}" stroke="${c}" stroke-width="${(4+r()*9).toFixed(1)}" stroke-linecap="round" fill="none" opacity="${(.35+r()*.45).toFixed(2)}"/>`;
+  }
+  const pad=(x,y,w,c)=>`<g transform="translate(${x} ${y}) scale(${w/100})"><ellipse cx="4" cy="9" rx="100" ry="32" fill="#173f5a" opacity=".55"/><path d="M8 0 96-13A100 32 0 1 0 98 9Z" fill="${c}"/><path d="M-88-13A100 32 0 0 1 62-25" stroke="#d3dfa0" stroke-width="5" stroke-linecap="round" fill="none" opacity=".75"/><path d="M4 0-70-10M4 0-50 18M4 0 10 27M4 0-20-26" stroke="#2f5d47" stroke-width="2.5" opacity=".5"/></g>`;
+  const petal=(a,l,c)=>`<path d="M0 0C-15 ${-l*.4} -9 ${-l*.85} 0 ${-l}C9 ${-l*.85} 15 ${-l*.4} 0 0Z" fill="${c}" transform="rotate(${a})"/>`;
+  const lily=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})"><ellipse cy="5" rx="50" ry="10" fill="#173f5a" opacity=".4"/>${[-78,78,-56,56].map(a=>petal(a,58,'#d9799b')).join('')}${[-36,36,-14,14].map(a=>petal(a,60,'#f2aec2')).join('')}${[-22,22,0].map(a=>petal(a,42,'#fde3e8')).join('')}<ellipse cy="-8" rx="9" ry="7" fill="#f0c552"/></g>`;
+  o+=pad(700,205,62,'#6f9a62')+pad(850,190,48,'#86ab6b')+pad(1090,215,70,'#5f8d5f')+lily(842,186,.55)
+    +pad(790,315,112,'#6c9d5f')+pad(1010,295,92,'#83ad66')+pad(1150,350,105,'#5b8c5d')+lily(1000,288,1.15)+lily(770,310,.8)
+    +pad(900,415,140,'#79a862')+pad(560,400,80,'#5f9163')+pad(130,425,100,'#6c9d5f')+pad(320,455,75,'#83ad66')+lily(930,406,1.5)+lily(118,418,.75);
+  document.getElementById('pond').innerHTML=o;
+}
+</script>
+
+<style>
+.sheet{position:relative;margin-top:-90px;padding-bottom:56px}
+form{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
+.paper{background:var(--paper);border-radius:4px;padding:clamp(20px,3.4vw,38px)}
+fieldset{border:0;margin:0;padding:0}
+fieldset+fieldset{margin-top:30px;padding-top:28px;border-top:2px dotted var(--rule)}
+legend{float:left;width:100%;padding:0;margin-bottom:14px;font-size:22px;line-height:1.2;font-weight:700}
+legend+*{clear:both}
+.hint{color:var(--soft);font-size:16px;margin-top:8px}
+.err{color:var(--bad);font-weight:500;margin-top:8px}.err:empty{display:none}
+.field{width:100%;min-height:52px;padding:10px 14px;border:2px solid var(--rule);border-radius:10px;background:var(--card)}
+.field[aria-invalid=true]{border-color:var(--bad)}
+.amounts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.opt{position:relative;display:block;cursor:pointer}
+.opt input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.opt span{display:flex;flex-direction:column;justify-content:space-between;gap:12px;height:100%;padding:14px;border:2px solid var(--rule);border-radius:10px;background:var(--card)}
+.opt b{font-size:19px;line-height:1.2}
+.opt i{align-self:flex-start;padding:3px 14px;border-radius:99px;background:var(--plum);color:var(--onplum);font-style:normal;font-weight:700}
+.opt:hover span{border-color:var(--plum)}
+.opt input:checked+span{border-color:var(--plum);box-shadow:inset 0 0 0 2px var(--plum)}
+.opt input:focus-visible+span{outline:3px solid #e58fae;outline-offset:2px}
+.amounts .opt:last-child{grid-column:span 2}
+.pay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pay span{align-items:center;justify-content:center;min-height:60px}
+.sum{position:sticky;top:20px}
+.sum dl{margin:16px 0}
+.sum dl div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:2px dotted var(--rule)}
+.sum dt{color:var(--soft)}.sum dd{font-weight:500;text-align:right;overflow-wrap:anywhere}
+.sum .total{align-items:baseline;border:0}.total dd{font-size:36px;font-weight:700;line-height:1.1}
+.sum .main{width:100%}
+.done{margin-top:24px;scroll-margin-top:20px}
+.done pre{margin:16px 0;padding:16px;background:var(--card);border-radius:10px;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
+.bar{display:none}
+[hidden]{display:none!important}
+@media(max-width:860px){
+  form{grid-template-columns:minmax(0,1fr)}.sum{position:static}
+  .bar{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(16px,4vw);background:var(--deep);color:#fff}
+  .bar b{display:block;font-size:24px;line-height:1.1}.sum .main{display:none}
+}
+@media(max-width:560px){.amounts{grid-template-columns:repeat(2,minmax(0,1fr))}.opt span{padding:12px}}
+</style>
+<main>
+<div class="wrap sheet" id="order">
+  <form id="f" novalidate>
+    <div class="paper">
+      <fieldset>
+        <legend>1. Enter your Roblox username</legend>
+        <input class="field" id="username" aria-label="Roblox username" aria-describedby="uhint uerr" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="21" placeholder="Username, without the @">
+        <p class="hint" id="uhint">Type your username, which can differ from your display name. We do not need your password.</p>
+        <p class="err" id="uerr" role="alert"></p>
+      </fieldset>
+      <fieldset>
+        <legend>2. Choose your Robux amount</legend>
+        <div class="amounts" id="amounts"></div>
+      </fieldset>
+      <fieldset>
+        <legend>3. Choose how you will pay</legend>
+        <div class="pay" id="pay"></div>
+      </fieldset>
+      <fieldset>
+        <legend>4. Add a contact, if you want</legend>
+        <input class="field" id="contact" aria-label="Contact" autocomplete="off" maxlength="80" placeholder="Mobile number, email or Messenger name">
+        <p class="hint">We use this to reach you about the order.</p>
+      </fieldset>
+    </div>
+    <aside class="paper sum">
+      <h2>Your order</h2>
+      <dl>
+        <div><dt>Username</dt><dd id="s-user">Not entered</dd></div>
+        <div><dt>Amount</dt><dd id="s-amt"></dd></div>
+        <div><dt>Price per 100</dt><dd id="s-rate"></dd></div>
+        <div><dt>Payment</dt><dd id="s-pay"></dd></div>
+        <div class="total"><dt>Total</dt><dd id="s-total"></dd></div>
+      </dl>
+      <button class="main" id="go">Create order</button>
+    </aside>
+  </form>
+  <section class="paper done" id="done" tabindex="-1" hidden>
+    <h2>Send us this order</h2>
+    <p class="hint">Copy the text and paste it into your chat with us. Pay after we reply with the payment details.</p>
+    <pre id="msg"></pre>
+    <button class="main" id="copy" type="button">Copy order</button>
+    <p class="hint" id="copied" role="status"></p>
+  </section>
+</div>
+<div class="bar"><div><span id="b-amt"></span><b id="b-total"></b></div><button class="main" form="f" id="go2">Create order</button></div>
+
+<style>
+.low{background:light-dark(#38764f,#1d4330);color:#fff;padding-block:clamp(40px,6vw,68px)}
+.low h2,.qa h2{font-size:clamp(30px,4vw,40px);margin-bottom:24px}
+.low ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.low li{border-top:3px solid #b9d8a5;padding-top:14px}
+.low b{display:block;font-size:20px;margin-bottom:4px}
+.qa{background:var(--paper);padding-block:clamp(40px,6vw,68px)}
+.qa .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px 40px}
+details{border-bottom:2px dotted var(--rule)}
+summary{padding:15px 0;font-size:19px;font-weight:700;cursor:pointer}
+details p{padding-bottom:18px;max-width:62ch}
+footer{background:var(--deep);color:#e4eef4;padding-block:28px;font-size:16px}
+@media(max-width:760px){.low ol{grid-template-columns:repeat(2,minmax(0,1fr))}.qa .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="low" id="how"><div class="wrap">
+  <h2>How to order</h2>
+  <ol>
+    <li><b>1. Choose</b>Pick an amount from 50 to 1,000 Robux.</li>
+    <li><b>2. Send</b>Give us your Roblox username with the order.</li>
+    <li><b>3. Pay</b>Use GCash, Maya or SPay.</li>
+    <li><b>4. Wait</b>We deliver the Robux to your username.</li>
+  </ol>
+</div></section>
+<section class="qa" id="questions"><div class="wrap">
+  <h2>Questions</h2>
+  <div>
+    <details open><summary>Do you need my password?</summary><p>No. We only ask for your username. Don’t share your password or a login code with anyone who claims to sell for us.</p></details>
+    <details><summary>Which payments can I use?</summary><p>You can pay in Philippine pesos with GCash, Maya or SPay.</p></details>
+    <details><summary>I typed the wrong username. What now?</summary><p>Fix it in the form and create the order again. If you already sent the order, message us before you pay.</p></details>
+    <details><summary>Can I buy more than 1,000 Robux?</summary><p>The price list stops at 1,000. Message us to ask about a larger amount.</p></details>
+  </div>
+</div></section>
+</main>
+<footer><div class="wrap">Robux by hue is an independent seller. Roblox Corporation does not run or endorse this shop.</div></footer>
+
+<script>
+{
+  // Edit your shop here: [Robux, price in PHP]
+  const PRICES=[[50,35],[100,70],[200,120],[300,180],[400,230],[500,290],[600,350],[700,410],[800,470],[900,525],[1000,580]];
+  const PAYMENTS=['GCash','Maya','SPay'];
+
+  const $=i=>document.getElementById(i),n=x=>x.toLocaleString('en-PH'),php=x=>'₱'+n(x);
+  $('amounts').innerHTML=PRICES.map(([q,p])=>`<label class="opt"><input type="radio" name="amt" id="amt-${q}" value="${q}"${q===500?' checked':''}><span><b>${n(q)} Robux</b><i>${php(p)}</i></span></label>`).join('');
+  $('pay').innerHTML=PAYMENTS.map((p,i)=>`<label class="opt"><input type="radio" name="pay" id="pay-${p}" value="${p}"${i?'':' checked'}><span><b>${p}</b></span></label>`).join('');
+
+  const read=()=>{const q=+document.querySelector('[name=amt]:checked').value;return{q,p:PRICES.find(x=>x[0]===q)[1],pay:document.querySelector('[name=pay]:checked').value,user:$('username').value.trim().replace(/^@/,''),contact:$('contact').value.trim()}};
+  const draw=()=>{
+    const o=read();
+    $('s-user').textContent=o.user||'Not entered';
+    $('s-amt').textContent=$('b-amt').textContent=n(o.q)+' Robux';
+    $('s-rate').textContent='₱'+(o.p/o.q*100).toFixed(2);
+    $('s-pay').textContent=o.pay;
+    $('s-total').textContent=$('b-total').textContent=php(o.p);
+  };
+  const clear=()=>{$('uerr').textContent='';$('username').removeAttribute('aria-invalid')};
+  $('f').addEventListener('input',e=>{if(e.target.id==='username')clear();$('done').hidden=true;draw()});
+  $('f').addEventListener('change',draw);
+  $('f').addEventListener('submit',e=>{
+    e.preventDefault();
+    const o=read();
+    if(!/^\w{3,20}$/.test(o.user)){
+      $('uerr').textContent=o.user?'Check your username. Roblox usernames have 3 to 20 letters, numbers or underscores.':'Enter your Roblox username to create the order.';
+      $('username').setAttribute('aria-invalid','true');$('username').focus();return;
+    }
+    clear();
+    $('msg').textContent=`Robux order\nUsername: ${o.user}\nAmount: ${n(o.q)} Robux\nTotal: ${php(o.p)}\nPayment: ${o.pay}`+(o.contact?`\nContact: ${o.contact}`:'');
+    $('copied').textContent='';
+    $('done').hidden=false;$('done').focus({preventScroll:true});$('done').scrollIntoView({block:'start'});
+  });
+  $('copy').addEventListener('click',async()=>{
+    try{await navigator.clipboard.writeText($('msg').textContent);$('copied').textContent='Order copied. Paste it into your chat with us.'}
+    catch{getSelection().selectAllChildren($('msg'));$('copied').textContent='Your browser blocked copying. The text is selected, so copy it by hand.'}
+  });
+  draw();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
