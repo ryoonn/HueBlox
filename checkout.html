@@ -5,40 +5,41 @@
 <title>Checkout, HueBlox</title>
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700&family=Playball&display=swap">
+<meta name="theme-color" content="#140805">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;700&family=Pirata+One&display=swap">
 <link rel="stylesheet" href="style.css">
 <style>
-body{background:var(--paper);min-height:100vh;display:flex;flex-direction:column}
-header{background:var(--pond);color:#fff}
+body{min-height:100vh;display:flex;flex-direction:column}
+header{background:var(--deep);border-bottom:1px solid var(--rule)}
 .in{width:100%;max-width:720px;margin-inline:auto;padding-inline:16px}
 header .in{display:flex;align-items:center;gap:16px;min-height:72px}
-header a{color:#fff;text-decoration:none}
+header a{color:var(--ink);text-decoration:none}
 #back{display:grid;place-items:center;width:44px;height:44px;margin-left:-10px}
-.logo{font:400 36px/1 Playball,cursive}
-.tag{margin-left:auto;font-weight:500}
+.logo{font:400 44px/1 var(--title)}
+.tag{margin-left:auto}
 main{flex:1}
-section{padding-block:24px}section+section{border-top:10px solid color-mix(in srgb,var(--pond) 22%,var(--paper))}
-h1,h2{font-size:23px;line-height:1.2;font-weight:700;margin-bottom:14px}
-.card{background:var(--card);border:2px solid var(--rule);border-radius:14px;overflow:hidden}
+section{padding-block:24px}section+section{border-top:1px solid var(--rule)}
+h1,h2{font:400 32px/1.1 var(--title);color:var(--tape);margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:3px;overflow:hidden}
 .item{padding:16px}
 .line{display:flex;justify-content:space-between;gap:16px;align-items:baseline}
 .line b{font-size:20px}
 .card .line{align-items:center}#coins svg{display:block}#price{margin-left:auto}
-#who{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:6px 6px 6px 14px;border-radius:10px;background:var(--paper)}
+#who{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:6px 6px 6px 14px;border-radius:3px;background:var(--paper)}
 #who span{overflow-wrap:anywhere}
 .small{min-height:44px;padding:6px 14px;border:0;border-radius:8px;background:none;color:var(--plum);font-weight:700;cursor:pointer}
 #edit{display:block;margin-top:14px}#edit .row{display:flex;gap:10px}#edit .field{flex:1}
 .way{position:relative;display:flex;align-items:center;gap:14px;padding:16px;min-height:76px;cursor:pointer}
-.way+.way{border-top:2px solid var(--rule)}
-.way span{flex:1}.way b{display:block;font-size:19px;line-height:1.3}.way small{font-size:15px;color:var(--soft)}
+.way+.way{border-top:1px solid var(--rule)}
+.way span{flex:1}.way b{display:block;font-size:21px;line-height:1.3}.way small{font-size:18px;color:var(--soft)}
 .way em{font-style:normal;font-weight:500}
 .way input{appearance:none;flex:none;width:26px;height:26px;margin:0;border:3px solid var(--soft);border-radius:50%}
 .way input:checked{border-color:var(--plum);background:radial-gradient(var(--plum) 52%,transparent 56%)}
 .way:has(:checked){background:color-mix(in srgb,var(--plum) 14%,var(--card))}
 dl div{display:flex;justify-content:space-between;gap:16px;padding:7px 0}dt{color:var(--soft)}dd{font-weight:500}
-.foot{position:sticky;bottom:0;background:var(--card);border-top:2px solid var(--rule)}
+.foot{position:sticky;bottom:0;background:var(--deep);border-top:1px solid var(--rule)}
 .foot .in{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:12px}
-.foot strong{display:block;font-size:28px;line-height:1.1}
+.foot strong{display:block;font-size:32px;line-height:1.1;color:var(--plum)}
 .foot .main{min-width:150px;min-height:56px;font-size:20px}
 .main:disabled{opacity:.6;cursor:wait}
 </style>

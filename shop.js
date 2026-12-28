@@ -27,12 +27,5 @@ const SHOP = {
   ],
 };
 
-// Draws piles of gold coins: one more coin for each step up in amount.
-const coins = q => {
-  let left = Math.ceil(q / 100) + (q > 50), out = '';
-  for (let x = 15; left > 0; x += 27) for (let i = 0; i < 4 && left > 0; i++, left--) {
-    const y = 36 - i * 7;
-    out += `<path d="M${x - 13} ${y - 5}v5a13 5.5 0 0 0 26 0v-5z" fill="#c98a1b"/><ellipse cx="${x}" cy="${y - 5}" rx="13" ry="5.5" fill="#f6c94c"/><ellipse cx="${x}" cy="${y - 5}" rx="8" ry="3" fill="none" stroke="#dd9f28" stroke-width="1.6"/>`;
-  }
-  return `<svg class="coins" viewBox="0 0 84 43" width="84" height="43" aria-hidden="true">${out}</svg>`;
-};
+// Your own icon file, icon.png. If the file is missing, the page shows no picture.
+const coins = q => '<img class="coins" src="/icon.png" width="48" height="48" alt="" style="display:block" onerror="this.remove()">';
