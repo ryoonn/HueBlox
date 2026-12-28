@@ -1,6 +1,7 @@
 {
   const PRICES=SHOP.prices;
   document.querySelectorAll('[data-discord]').forEach(a=>a.href=SHOP.discord);
+  document.querySelectorAll('[data-email]').forEach(a=>{a.href='mailto:'+SHOP.email+'?subject=HueBlox%20order';if(!a.children.length)a.textContent=SHOP.email});
 
   const WAIT=`${SHOP.wait.from} to ${SHOP.wait.to} minutes`;
   document.querySelectorAll('[data-wait]').forEach(e=>e.textContent=WAIT);

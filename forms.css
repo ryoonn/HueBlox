@@ -18,3 +18,6 @@
 .amounts .opt:nth-last-child(2){grid-column:span 2}
 @media(max-width:560px){.amounts .opt:nth-last-child(-n+2){grid-column:auto}}
 #eta{margin-top:12px;font-weight:700}
+footer p a{color:inherit;font-weight:700;overflow-wrap:anywhere}
+.cp{display:flex;gap:12px;margin:18px 0 32px}
+footer .cp .main{margin:0;padding:0;width:64px;height:64px;justify-content:center;border-radius:14px}
