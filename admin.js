@@ -27,7 +27,8 @@
         if (twin) info.append(el('p', 'Warning: order ' + twin.code + ' has the same reference.', { className: 'err' }));
       }
       if (o.claimed_at && !o.ref) info.append(el('p', `Customer says they paid at ${new Date(o.claimed_at).toLocaleTimeString([], { timeStyle: 'short' })}. No reference number yet.`));
-      if (o.stars) info.append(el('p', `Rating: ${o.stars} out of 5. Payment: ${o.easy}. Delivery: ${o.fast}.${o.comment ? ' “' + o.comment + '”' : ''}`));
+      if (o.stars) info.append(el('p', `Rating: ${o.stars} out of 5. Payment: ${o.easy}. Delivery: ${o.fast}.${o.comment ? ' “' + o.comment + '”' : ''}`),
+        el('button', o.shown ? 'Hide from site' : 'Show on site', { className: 'pub', onclick: () => publish(o) }));
       steps.append(...Object.entries(LABELS).map(([s, label]) => {
         const late = s === 'waiting' && { expired: 'Expired', checking: 'Check payment' }[o.status], b = el('button', late || label, { onclick: () => late || change(o, s) });
         b.setAttribute('aria-pressed', !!late || o.status === s);
@@ -44,6 +45,11 @@
   const change = async (o, status) => {
     if (status === o.status) return;
     try { await api('orders/' + o.code, { method: 'PATCH', body: JSON.stringify({ status }) }); o.status = status; $('err').textContent = ''; draw() }
+    catch (e) { $('err').textContent = e.message }
+  };
+  const publish = async o => {
+    const shown = !o.shown;
+    try { await api('orders/' + o.code, { method: 'PATCH', body: JSON.stringify({ shown }) }); o.shown = shown; $('err').textContent = ''; draw() }
     catch (e) { $('err').textContent = e.message }
   };
   $('open').onclick = () => { all = false; draw() };

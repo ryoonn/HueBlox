@@ -103,7 +103,7 @@ const rate = async (req, env, code, ctx) => {
   if (!saved) return json({ error: 'You can rate a delivered order once.' }, 409);
   ctx.waitUntil(tell(env, req, {
     text: `New rating: ${b.stars} out of 5`, title: 'Order ' + code, color: 0x2fa75f,
-    fields: [['Stars', '★'.repeat(b.stars) + '☆'.repeat(5 - b.stars)], ['Payment', b.easy], ['Delivery', b.fast], ['Comment', raw(comment)]], footer: 'See all ratings in admin.',
+    fields: [['Stars', '★'.repeat(b.stars) + '☆'.repeat(5 - b.stars)], ['Payment', b.easy], ['Delivery', b.fast], ['Comment', raw(comment)]], footer: 'To show it on the site, open admin, tap All, then tap Show on site.',
   }));
   return json({ ok: true });
 };
@@ -135,8 +135,20 @@ const login = async (req, env, ip) => {
   return json({ error: 'Wrong username or password.' }, 401);
 };
 
+// Reviews the seller chose to show. Usernames are shortened. The average counts every rating, also the hidden ones.
+const reviews = async env => {
+  const all = await env.DB.prepare('SELECT count(stars) AS count, avg(stars) AS average FROM orders').first();
+  const { results } = await env.DB.prepare('SELECT username, amount, stars, comment, rated_at FROM orders WHERE shown = 1 AND stars IS NOT NULL ORDER BY rated_at DESC LIMIT 12').all();
+  return json({ ...all, list: results.map(({ username, ...r }) => ({ name: username.slice(0, 2) + '***', ...r })) });
+};
+const setShown = async (env, code, shown) => {
+  const done = (await env.DB.prepare('UPDATE orders SET shown = ? WHERE code = ? AND stars IS NOT NULL').bind(+shown, code).run()).meta.changes;
+  return done ? json({ code, shown }) : json({ error: 'This order has no rating.' }, 404);
+};
+
 const setStatus = async (req, env, code) => {
-  const status = (await req.json().catch(() => null))?.status, step = STATUS.indexOf(status);
+  const b = await req.json().catch(() => null), status = b?.status, step = STATUS.indexOf(status);
+  if (typeof b?.shown === 'boolean') return setShown(env, code, b.shown);
   if (step < 0) return json({ error: 'Unknown status.' }, 400);
   const o = await env.DB.prepare('SELECT * FROM orders WHERE code = ?').bind(code).first();
   if (!o) return json({ error: 'Order not found.' }, 404);
@@ -162,6 +174,7 @@ export default {
         r.headers.set('set-cookie', cookie('', 0));
         return r;
       }
+      if (path === '/api/reviews' && req.method === 'GET') return await reviews(env);
       let m = path.match(/^\/api\/orders\/(HB-[A-Z0-9]{10})$/);
       if (m && req.method === 'GET') {
         const o = await env.DB.prepare('SELECT code, amount, total, pay, status, created_at, paid_at, processing_at, delivered_at, substr(ref, -4) AS ref, ref_at, claimed_at, rated_at FROM orders WHERE code = ?').bind(m[1]).first();
@@ -176,7 +189,7 @@ export default {
       if (path.startsWith('/api/admin/')) {
         if (!await loggedIn(req, env)) return json({ error: 'Log in first.' }, 401);
         if (path === '/api/admin/orders' && req.method === 'GET') {
-          const { results } = await env.DB.prepare('SELECT code, username, amount, total, pay, contact, status, created_at, ref, ref_at, claimed_at, stars, easy, fast, comment FROM orders ORDER BY created_at DESC LIMIT 200').all();
+          const { results } = await env.DB.prepare('SELECT code, username, amount, total, pay, contact, status, created_at, ref, ref_at, claimed_at, stars, easy, fast, comment, shown FROM orders ORDER BY created_at DESC LIMIT 200').all();
           return json(results.map(timed));
         }
         m = path.match(/^\/api\/admin\/orders\/(HB-[A-Z0-9]{10})$/);

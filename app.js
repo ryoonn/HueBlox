@@ -109,6 +109,26 @@
   $('shut').addEventListener('click',()=>{forget(current);current=null;$('done').hidden=true;$('copied').textContent='';$('order').scrollIntoView({block:'start'});$('username').focus({preventScroll:true})});
   draw();
 
+  // Customer reviews. The section stays hidden until the seller shows one. Text goes in as text, never as HTML.
+  (async()=>{
+    try{
+      const r=await fetch('/api/reviews');if(!r.ok)return;
+      const d=await r.json();if(!d.list.length)return;
+      const el=(tag,text,cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls});
+      $('avg').textContent=`${d.average.toFixed(1)} out of 5, from ${n(d.count)} ${d.count===1?'rating':'ratings'}`;
+      $('revs').append(...d.list.map(v=>{
+        const li=el('li',''),stars=el('span','★'.repeat(v.stars),'got');
+        stars.setAttribute('role','img');stars.setAttribute('aria-label',v.stars+' out of 5 stars');
+        stars.append(el('span','★'.repeat(5-v.stars)));
+        li.append(stars);
+        if(v.comment)li.append(el('p',v.comment));
+        li.append(el('small',`${v.name}, ${n(v.amount)} Robux, ${new Date(v.rated_at).toLocaleDateString([],{dateStyle:'medium'})}`));
+        return li;
+      }));
+      $('reviews').hidden=false;
+    }catch{}
+  })();
+
   // Reopen an order from its status link, or the last one made on this device.
   (async()=>{
     const old=stored(),asked=new URLSearchParams(location.search).get('order'),code=asked||old?.code;

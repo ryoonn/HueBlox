@@ -69,8 +69,9 @@
       <fieldset><legend>How was your order?</legend><div class="stars"><label>★<input type="radio" name="stars" value="1" aria-label="1 star"></label><label>★<input type="radio" name="stars" value="2" aria-label="2 stars"></label><label>★<input type="radio" name="stars" value="3" aria-label="3 stars"></label><label>★<input type="radio" name="stars" value="4" aria-label="4 stars"></label><label>★<input type="radio" name="stars" value="5" aria-label="5 stars"></label></div></fieldset>
       <fieldset><legend>How was the payment?</legend><div class="picks"><label class="opt"><input type="radio" name="easy" value="Easy"><span>Easy</span></label><label class="opt"><input type="radio" name="easy" value="Okay"><span>Okay</span></label><label class="opt"><input type="radio" name="easy" value="Hard"><span>Hard</span></label></div></fieldset>
       <fieldset><legend>How fast did your Robux arrive?</legend><div class="picks"><label class="opt"><input type="radio" name="fast" value="Fast"><span>Fast</span></label><label class="opt"><input type="radio" name="fast" value="Okay"><span>Okay</span></label><label class="opt"><input type="radio" name="fast" value="Slow"><span>Slow</span></label></div></fieldset>
-      <div id="more"><label class="q" for="comment">What can we do better? You can skip this.</label><textarea class="field" id="comment" name="comment" maxlength="500"></textarea></div>
+      <div id="more"><label class="q" for="comment">Write a review, or tell us what to improve. You can skip this.</label><textarea class="field" id="comment" name="comment" maxlength="500"></textarea></div>
       <p class="err" role="alert"></p>
+      <p class="hint">We may show your stars and review on this site with a shortened username, like sa***.</p>
       <button class="main">Send rating</button>
     </form>
     <div class="row"><a class="main" id="payb" hidden></a><button class="main" id="copy" type="button">Copy status link</button><button class="main" id="shut" type="button" hidden>Close</button></div>
@@ -87,6 +88,10 @@
     <li><b>3. Follow</b>Your order shows when we receive the payment and start processing.</li>
     <li><b>4. Receive</b>We deliver the Robux to your username. Estimated time: <span data-wait></span> after you send the reference number.</li>
   </ol>
+</div></section>
+<section class="qa revs" id="reviews" hidden><div class="wrap">
+  <div><h2>Reviews</h2><p id="avg"></p></div>
+  <ul id="revs"></ul>
 </div></section>
 <section class="qa" id="questions"><div class="wrap">
   <h2>Questions</h2>

@@ -21,3 +21,14 @@
 footer p a{color:inherit;font-weight:700;overflow-wrap:anywhere}
 .cp{display:flex;gap:12px;margin:18px 0 32px}
 footer .cp .main{margin:0;padding:0;width:64px;height:64px;justify-content:center}
+/* Customer reviews on the front page */
+.revs{border-bottom:1px solid var(--rule)}
+.revs h2{margin-bottom:10px}
+#avg{color:var(--soft)}
+#revs{list-style:none;margin:0;padding:0;columns:2;column-gap:40px}
+#revs li{break-inside:avoid;padding-bottom:28px;overflow-wrap:anywhere}
+#revs .got{display:block;font-size:26px;line-height:1.2;color:var(--plum)}
+#revs .got span{color:#70401f}
+#revs p{font-size:21px;margin:4px 0}
+#revs small{font-size:17px;color:var(--soft)}
+@media(max-width:860px){#revs{columns:1;margin-top:12px}}
