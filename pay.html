@@ -13,7 +13,7 @@ main{max-width:860px;margin:auto}
 .logo{font:400 44px/1.1 Playball,cursive;color:#fff;text-decoration:none;display:inline-block;margin-bottom:16px}
 #box{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px 36px}
 #qr{display:block;width:100%;background:#fff;border-radius:10px}
-#save{width:100%;margin-top:12px}
+#save,#open{width:100%;margin-top:12px;justify-content:center}
 h1{font-size:28px;line-height:1.15}
 .big{font-size:52px;font-weight:700;line-height:1.1;margin:10px 0 2px}
 ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
@@ -29,13 +29,15 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
     <div id="left">
       <canvas id="qr" role="img" aria-label="GCash QR code"></canvas>
       <button class="main" id="save" type="button">Save QR image</button>
+      <a class="main" id="open" hidden>Open GCash</a>
+      <p class="hint" id="tip" hidden>If a button does nothing, open this page in Chrome or Safari.</p>
     </div>
     <div>
       <h1>Pay with GCash</h1>
       <p class="big" id="total"></p>
       <p class="hint" id="info"></p>
       <ol>
-        <li>Save the QR image, or scan it from another phone.</li>
+        <li id="s1">Save the QR image, or scan it from another phone.</li>
         <li>Open GCash, tap QR and upload the image.</li>
         <li>Check that the receiver is <b>MA**A TE***A F.</b></li>
         <li>GCash fills in <b id="amount"></b> for you. If the amount is empty, type <span id="amount2"></span>.</li>
@@ -65,14 +67,28 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
     for(const ch of out){c^=ch.charCodeAt(0)<<8;for(let k=0;k<8;k++)c=(c&0x8000?c<<1^0x1021:c<<1)&0xFFFF}
     return out+c.toString(16).toUpperCase().padStart(4,'0');
   };
+  const ua=navigator.userAgent,android=/Android/i.test(ua),ios=/iPhone|iPad|iPod/.test(ua)||/Mac/.test(ua)&&navigator.maxTouchPoints>1;
+  let file;
   const drawQR=total=>{
     const q=makeQR(withAmount(total)),n=q.length,s=16,c=$('qr'),g=c.getContext('2d');
     c.width=c.height=(n+8)*s;
     g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#000';
     for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q[y][x])g.fillRect((x+4)*s,(y+4)*s,s,s);
+    c.toBlob(b=>file=new File([b],code+'.png',{type:'image/png'}));
   };
   const $=i=>document.getElementById(i),code=new URLSearchParams(location.search).get('order')||'',home='/?order='+code;
-  $('save').onclick=()=>$('qr').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=code+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
+  $('save').onclick=async()=>{
+    if(!file)return;
+    // iPhones save a download to Files, so use the share sheet to reach Photos
+    if(ios&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]})}catch{}return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  };
+  if(android||ios){
+    const store='https://play.google.com/store/apps/details?id=com.globe.gcash.android';
+    $('open').href=android?'intent://#Intent;scheme=gcash;package=com.globe.gcash.android;S.browser_fallback_url='+encodeURIComponent(store)+';end':'gcash://';
+    $('open').hidden=$('tip').hidden=false;
+    $('s1').textContent=ios?'Tap Save QR image, then choose Save Image.':'Tap Save QR image.';
+  }
   const load=async()=>{
     try{
       if(!/^HB-[A-Z0-9]{10}$/.test(code))throw 0;
