@@ -32,3 +32,7 @@ footer .cp .main{margin:0;padding:0;width:64px;height:64px;justify-content:cente
 #revs p{font-size:21px;margin:4px 0}
 #revs small{font-size:17px;color:var(--soft)}
 @media(max-width:860px){#revs{columns:1;margin-top:12px}}
+/* PHP and USD switch above the amounts */
+.cur{display:flex;gap:10px;margin-bottom:12px}
+.cur .opt span{padding:10px 18px}
+#amounts+.hint{margin-top:14px}

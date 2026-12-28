@@ -6,15 +6,19 @@
   const WAIT=`${SHOP.wait.from} to ${SHOP.wait.to} minutes`;
   document.querySelectorAll('[data-wait]').forEach(e=>e.textContent=WAIT);
   const $=i=>document.getElementById(i),n=x=>x.toLocaleString('en-PH'),php=x=>'₱'+n(x);
-  $('amounts').innerHTML=PRICES.map(([q,p])=>`<label class="opt"><input type="radio" name="amt" id="amt-${q}" value="${q}"${q===500?' checked':''}><span>${coins(q)}<b>${n(q)} Robux</b><i>${php(p)}</i></span></label>`).join('');
+  $('amounts').innerHTML=PRICES.map(([q,p])=>`<label class="opt"><input type="radio" name="amt" id="amt-${q}" value="${q}"${q===500?' checked':''}><span>${coins(q)}<b>${n(q)} Robux</b><i data-php="${p}">${php(p)}</i></span></label>`).join('');
 
   const read=()=>{const q=+document.querySelector('[name=amt]:checked').value;return{q,p:PRICES.find(x=>x[0]===q)[1],user:$('username').value.trim().replace(/^@/,''),contact:$('contact').value.trim()}};
   const draw=()=>{
     const o=read();
     $('s-user').textContent=o.user||'Not entered';
-    $('s-amt').textContent=$('b-amt').textContent=n(o.q)+' Robux';
-    $('s-rate').textContent='₱'+(o.p/o.q*100).toFixed(2);
-    $('s-total').textContent=$('b-total').textContent=php(o.p);
+    const usd=money.inUsd(),per=o.p/o.q*100;
+    $('s-amt').textContent=n(o.q)+' Robux';
+    $('b-amt').textContent=n(o.q)+' Robux'+(usd?' ('+php(o.p)+')':'');
+    $('s-rate').textContent=usd?money.usd(per):'₱'+per.toFixed(2);
+    $('s-total').textContent=$('b-total').textContent=money.show(o.p);
+    $('s-pay').hidden=$('curnote').hidden=!usd;$('s-php').textContent=php(o.p);
+    document.querySelectorAll('[data-php]').forEach(e=>e.textContent=money.show(+e.dataset.php));
   };
   const LINE={waiting:'Waiting for your payment.',checking:'We are checking your payment.',paid:'We received your payment.',processing:'We are processing your Robux.',delivered:'We delivered your Robux. Check your Roblox account.',expired:'The 1 hour to pay is over. Do not pay with the old QR code.',cancelled:'This order is cancelled. Message us if you have a question.'};
   let current=null,timer;
@@ -89,7 +93,7 @@
   });
   const clear=()=>{$('uerr').textContent='';$('username').removeAttribute('aria-invalid')};
   $('f').addEventListener('input',e=>{if(e.target.id==='username')clear();draw()});
-  $('f').addEventListener('change',draw);
+  $('f').addEventListener('change',e=>{if(e.target.name==='cur')money.pick(e.target.value);draw()});
   $('f').addEventListener('submit',e=>{
     e.preventDefault();
     const o=read();
@@ -108,6 +112,13 @@
   });
   $('shut').addEventListener('click',()=>{forget(current);current=null;$('done').hidden=true;$('copied').textContent='';$('order').scrollIntoView({block:'start'});$('username').focus({preventScroll:true})});
   draw();
+  // The PHP and USD switch appears when the dollar rate is here.
+  money.load().then(ok=>{
+    if(!ok)return;
+    document.querySelector(`[name=cur][value=${money.cur}]`).checked=true;
+    $('curnote').textContent=`Dollar prices are estimates: $1 is ₱${money.rate.toFixed(2)} on ${new Date(money.date+'T00:00').toLocaleDateString([],{dateStyle:'medium'})}. GCash, Maya and QR Ph charge you in pesos.`;
+    $('cur').hidden=false;draw();
+  });
 
   // Customer reviews. The section stays hidden until the seller shows one. Text goes in as text, never as HTML.
   (async()=>{

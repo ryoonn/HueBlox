@@ -135,6 +135,21 @@ const login = async (req, env, ip) => {
   return json({ error: 'Wrong username or password.' }, 401);
 };
 
+// Pesos for one US dollar, saved for 6 hours. If the rate service fails, a saved rate up to 7 days old still works.
+const usdRate = async env => {
+  const old = JSON.parse(await env.DB.prepare("SELECT value FROM settings WHERE name = 'usd'").first('value') || 'null');
+  if (old && Date.now() - old.at < 6 * HOUR) return json({ rate: old.rate, date: old.date });
+  try {
+    const r = await fetch('https://api.frankfurter.dev/v2/rate/usd/php', { signal: AbortSignal.timeout(4000) }), d = await r.json();
+    if (!r.ok || !(d.rate > 20 && d.rate < 200) || !/^\d{4}-\d\d-\d\d$/.test(d.date)) throw new Error('Bad rate answer ' + r.status);
+    await env.DB.prepare("INSERT OR REPLACE INTO settings (name, value) VALUES ('usd', ?)").bind(JSON.stringify({ rate: d.rate, date: d.date, at: Date.now() })).run();
+    return json({ rate: d.rate, date: d.date });
+  } catch (e) {
+    console.error('Rate failed', e);
+    return old && Date.now() - old.at < 168 * HOUR ? json({ rate: old.rate, date: old.date }) : json({ error: 'No dollar rate right now.' }, 503);
+  }
+};
+
 // Reviews the seller chose to show. Usernames are shortened. The average counts every rating, also the hidden ones.
 const reviews = async env => {
   const all = await env.DB.prepare('SELECT count(stars) AS count, avg(stars) AS average FROM orders').first();
@@ -174,6 +189,7 @@ export default {
         r.headers.set('set-cookie', cookie('', 0));
         return r;
       }
+      if (path === '/api/rate' && req.method === 'GET') return await usdRate(env);
       if (path === '/api/reviews' && req.method === 'GET') return await reviews(env);
       let m = path.match(/^\/api\/orders\/(HB-[A-Z0-9]{10})$/);
       if (m && req.method === 'GET') {

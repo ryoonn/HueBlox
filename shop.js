@@ -27,5 +27,25 @@ const SHOP = {
   ],
 };
 
+// Buyers can read prices in pesos or US dollars. They always pay in pesos.
+const money = {
+  cur: 'PHP', rate: 0, date: '',
+  php: p => '₱' + p.toLocaleString('en-PH'),
+  usd: p => '$' + (p / money.rate).toFixed(2),
+  inUsd: () => money.cur === 'USD' && money.rate > 0,
+  show: p => money.inUsd() ? money.usd(p) : money.php(p),
+  pick: c => { money.cur = c; try { localStorage.setItem('hb-cur', c) } catch {} },
+  load: async () => {
+    try {
+      if (localStorage.getItem('hb-cur') === 'USD') money.cur = 'USD';
+    } catch {}
+    try {
+      const r = await fetch('/api/rate');
+      if (r.ok) Object.assign(money, await r.json());
+    } catch {}
+    return money.rate > 0;
+  },
+};
+
 // Your own icon file, icon.png. If the file is missing, the page shows no picture.
 const coins = q => '<img class="coins" src="/icon.png" width="48" height="48" alt="" style="display:block" onerror="this.remove()">';

@@ -64,11 +64,11 @@ dl div{display:flex;justify-content:space-between;gap:16px;padding:7px 0}dt{colo
   </div></section>
   <section><div class="in">
     <h2>Payment details</h2>
-    <dl><div><dt id="d-name"></dt><dd id="d-price"></dd></div><div><dt>Fee</dt><dd id="d-fee"></dd></div><div><dt>Total</dt><dd id="d-total"></dd></div></dl>
+    <dl><div><dt id="d-name"></dt><dd id="d-price"></dd></div><div><dt>Fee</dt><dd id="d-fee"></dd></div><div><dt>Total</dt><dd id="d-total"></dd></div><div class="about" hidden><dt>In US dollars</dt><dd class="usd"></dd></div></dl>
     <p class="err" id="err" role="alert"></p>
   </div></section>
 </main>
-<div class="foot"><div class="in"><div><span>Total payment</span><strong id="total"></strong></div><button class="main" id="go" type="button">Pay</button></div></div>
+<div class="foot"><div class="in"><div><span>Total payment</span><strong id="total"></strong><span class="usd" hidden></span></div><button class="main" id="go" type="button">Pay</button></div></div>
 <script src="shop.js"></script>
 <script>
 {
@@ -109,6 +109,7 @@ dl div{display:flex;justify-content:space-between;gap:16px;padding:7px 0}dt{colo
     // Coming back with the Back button must not leave Pay switched off
     addEventListener('pageshow',()=>$('go').disabled=false);
     draw();
+    money.load().then(ok=>{if(ok&&money.inUsd())document.querySelectorAll('.usd,.about').forEach(e=>{e.hidden=false;if(e.className==='usd')e.textContent='About '+money.usd(price)})});
   }
 }
 </script>

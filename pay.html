@@ -36,6 +36,7 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
     <div>
       <h1 id="how"></h1>
       <p class="big" id="total"></p>
+      <p class="hint" id="usd" hidden></p>
       <p class="hint" id="info"></p>
       <p id="limit" role="timer">Pay within <b id="clock"></b></p>
       <ol>
@@ -112,6 +113,7 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
       const own=o.pay!=='QR Ph';
       $('how').textContent='Pay with '+o.pay;$('app').textContent=own?o.pay:'Your app';
       $('s2').textContent=own?`Open the ${o.pay} app yourself, open its QR scanner, then upload the image from your photos.`:'Open your bank or e-wallet app and upload the image to its QR scanner. Your app may add a fee.';
+      if(money.inUsd()){$('usd').textContent=`About ${money.usd(o.total)}. Send the amount in pesos.`;$('usd').hidden=false}
       $('msg').hidden=true;$('box').hidden=false;
     }catch(e){if(e===0){$('msg').textContent='We could not find this order. Go back to HueBlox and create it again.';clearInterval(timer)}}
   };
@@ -131,6 +133,7 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
   setInterval(tick,1000);
   const timer=setInterval(()=>{if(!document.hidden)load()},15000);
   load();
+  money.load().then(ok=>{if(ok&&money.inUsd())load()});
 }
 </script>
 </body>

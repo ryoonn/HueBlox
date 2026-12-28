@@ -34,7 +34,9 @@
       </fieldset>
       <fieldset>
         <legend>2. Choose your Robux amount</legend>
+        <div class="cur" id="cur" role="radiogroup" aria-label="Show prices in" hidden><label class="opt"><input type="radio" name="cur" value="PHP"><span>₱ PHP</span></label><label class="opt"><input type="radio" name="cur" value="USD"><span>$ USD</span></label></div>
         <div class="amounts" id="amounts"></div>
+        <p class="hint" id="curnote" hidden></p>
       </fieldset>
       <fieldset>
         <legend>3. Add a contact, if you want</legend>
@@ -49,6 +51,7 @@
         <div><dt>Amount</dt><dd id="s-amt"></dd></div>
         <div><dt>Price per 100</dt><dd id="s-rate"></dd></div>
         <div class="total"><dt>Total</dt><dd id="s-total"></dd></div>
+        <div id="s-pay" hidden><dt>You pay in pesos</dt><dd id="s-php"></dd></div>
       </dl>
       <button class="main" id="go">Go to checkout</button>
     </aside>
