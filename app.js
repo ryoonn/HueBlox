@@ -6,18 +6,18 @@
   const WAIT=`${SHOP.wait.from} to ${SHOP.wait.to} minutes`;
   document.querySelectorAll('[data-wait]').forEach(e=>e.textContent=WAIT);
   const $=i=>document.getElementById(i),n=x=>x.toLocaleString('en-PH'),php=x=>'₱'+n(x);
-  $('amounts').innerHTML=PRICES.map(([q,p])=>`<label class="opt"><input type="radio" name="amt" id="amt-${q}" value="${q}"${q===500?' checked':''}><span>${coins(q)}<b>${n(q)} Robux</b><i data-php="${p}">${php(p)}</i></span></label>`).join('');
+  $('amounts').innerHTML=PRICES.map(([q,p])=>`<label class="opt"><input type="radio" name="amt" id="amt-${q}" value="${q}"><span>${coins(q)}<b>${n(q)} Robux</b><i data-php="${p}">${php(p)}</i></span></label>`).join('');
 
-  const read=()=>{const q=+document.querySelector('[name=amt]:checked').value;return{q,p:PRICES.find(x=>x[0]===q)[1],user:$('username').value.trim().replace(/^@/,''),contact:$('contact').value.trim()}};
+  const read=()=>{const q=+document.querySelector('[name=amt]:checked')?.value||0;return{q,p:PRICES.find(x=>x[0]===q)?.[1]||0,user:$('username').value.trim().replace(/^@/,''),contact:$('contact').value.trim()}};
   const draw=()=>{
     const o=read();
     $('s-user').textContent=o.user||'Not entered';
-    const usd=money.inUsd(),per=o.p/o.q*100;
-    $('s-amt').textContent=n(o.q)+' Robux';
-    $('b-amt').textContent=n(o.q)+' Robux'+(usd?' ('+php(o.p)+')':'');
-    $('s-rate').textContent=usd?money.usd(per):'₱'+per.toFixed(2);
+    const usd=money.inUsd(),per=o.q?o.p/o.q*100:0;
+    $('s-amt').textContent=o.q?n(o.q)+' Robux':'Not chosen';
+    $('b-amt').textContent=!o.q?'Choose an amount':n(o.q)+' Robux'+(usd?' ('+php(o.p)+')':'');
+    $('s-rate').parentNode.hidden=!o.q;$('s-rate').textContent=usd?money.usd(per):'₱'+per.toFixed(2);
     $('s-total').textContent=$('b-total').textContent=money.show(o.p);
-    $('s-pay').hidden=$('curnote').hidden=!usd;$('s-php').textContent=php(o.p);
+    $('curnote').hidden=!usd;$('s-pay').hidden=!usd||!o.q;$('s-php').textContent=php(o.p);
     document.querySelectorAll('[data-php]').forEach(e=>e.textContent=money.show(+e.dataset.php));
   };
   const LINE={waiting:'Waiting for your payment.',checking:'We are checking your payment.',paid:'We received your payment.',processing:'We are processing your Robux.',delivered:'We delivered your Robux. Check your Roblox account.',expired:'The 1 hour to pay is over. Do not pay with the old QR code.',cancelled:'This order is cancelled. Message us if you have a question.'};
@@ -93,15 +93,17 @@
   });
   const clear=()=>{$('uerr').textContent='';$('username').removeAttribute('aria-invalid')};
   $('f').addEventListener('input',e=>{if(e.target.id==='username')clear();draw()});
-  $('f').addEventListener('change',e=>{if(e.target.name==='cur')money.pick(e.target.value);draw()});
+  $('f').addEventListener('change',e=>{if(e.target.name==='cur')money.pick(e.target.value);if(e.target.name==='amt')$('aerr').textContent='';draw()});
   $('f').addEventListener('submit',e=>{
     e.preventDefault();
     const o=read();
+    $('aerr').textContent=o.q?'':'Choose a Robux amount to continue.';
     if(!/^\w{3,20}$/.test(o.user)){
       $('uerr').textContent=o.user?'Check your username. Roblox usernames have 3 to 20 letters, numbers or underscores.':'Enter your Roblox username to continue.';
       $('username').setAttribute('aria-invalid','true');$('username').focus();return;
     }
     clear();
+    if(!o.q){document.querySelector('[name=amt]').focus({preventScroll:true});$('aerr').scrollIntoView({block:'center'});return}
     sessionStorage.setItem('hb-cart',JSON.stringify({username:o.user,amount:o.q,contact:o.contact}));
     location.href='/checkout';
   });
