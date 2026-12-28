@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HueBlox login</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700&family=Playball&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+body{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
+main{width:100%;max-width:420px}
+h1{font:400 48px/1.1 Playball,cursive;margin-bottom:18px}
+form{display:block}
+label{display:block;margin:14px 0 6px;font-weight:500}
+.main{width:100%;margin-top:22px}
+</style>
+</head>
+<body>
+<main class="paper">
+  <h1>HueBlox</h1>
+  <h2>Admin login</h2>
+  <form id="f">
+    <label for="user">Username</label>
+    <input class="field" id="user" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="password">Password</label>
+    <input class="field" id="password" type="password" autocomplete="current-password" required>
+    <button class="main" id="go">Log in</button>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+</main>
+<script>
+{
+  const $=i=>document.getElementById(i);
+  $('f').addEventListener('submit',async e=>{
+    e.preventDefault();$('go').disabled=true;$('err').textContent='';
+    let error='The shop did not answer. Try again.';
+    try{
+      const r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({user:$('user').value,password:$('password').value})});
+      if(r.ok)return location.href='/admin';
+      error=(await r.json()).error||error;
+    }catch{}
+    $('err').textContent=error;$('go').disabled=false;$('password').select();
+  });
+}
+</script>
+</body>
+</html>

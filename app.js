@@ -14,6 +14,7 @@
     $('s-rate').textContent='₱'+(o.p/o.q*100).toFixed(2);
     $('s-pay').textContent=o.pay;
     $('s-total').textContent=$('b-total').textContent=php(o.p);
+    $('go').textContent=$('go2').textContent=payLink({amount:o.q,total:o.p,pay:o.pay})?'Continue to '+o.pay:'Create order';
   };
   const LINE={waiting:'Waiting for your payment.',paid:'We received your payment.',processing:'We are processing your Robux.',delivered:'We delivered your Robux. Check your Roblox account.',cancelled:'This order is cancelled. Message us if you have a question.'};
   let current=null,timer;
@@ -26,19 +27,18 @@
     l=String(l||'').replaceAll('{amount}',o.total).replaceAll('{order}',o.code||'');
     return l.startsWith('https://')?l:'';
   };
-  // o: order from the shop, text: the message to copy (only on the device that ordered)
-  const show=(o,text)=>{
+  const show=o=>{
     current=o;
-    const link=o.status==='waiting'?payLink(o):'',at=[o.paid_at,o.processing_at,o.delivered_at];
-    $('d-title').textContent=o.code?'Order '+o.code:'Send us this order';
+    const link=o.status==='waiting'?payLink(o):'',at=[o.paid_at,o.processing_at,o.delivered_at],on={waiting:0,paid:1,processing:1}[o.status];
+    $('done').dataset.s=o.status;
+    $('d-title').textContent='Order '+o.code;
     $('d-sum').textContent=`${n(o.amount)} Robux, ${php(o.total)}, ${o.pay}`;
-    $('track').hidden=!o.code||o.status==='cancelled';
-    [...$('track').children].forEach((li,i)=>{li.className=at[i]?'ok':'';li.querySelector('small').textContent=at[i]?new Date(at[i]).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):''});
-    $('now').textContent=o.code?LINE[o.status]:'We could not save this order for tracking, but you can still send it to us.';
-    $('send').hidden=o.status!=='waiting';
-    $('hint').textContent=link?'Pay with the button, then send us this order on Discord with your receipt.':'Send this order to our contact person on Discord. Pay after we reply with the payment details.';
+    $('track').hidden=o.status==='cancelled';
+    [...$('track').children].forEach((li,i)=>{li.className=i===on?'on':at[i]?'ok':'';li.querySelector('small').textContent=at[i]?new Date(at[i]).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):''});
+    $('now').textContent=LINE[o.status];
+    $('hint').hidden=o.status!=='waiting';
+    $('hint').textContent=link?`If ${o.pay} did not open, use the button. This page changes after we confirm your payment.`:`The ${o.pay} payment page is not ready yet. Ask our customer service for help.`;
     $('payb').hidden=!link;if(link){$('payb').href=link;$('payb').textContent='Pay '+php(o.total)+' with '+o.pay}
-    $('msg').hidden=$('copy').hidden=!text;if(text)$('msg').textContent=text;
     $('done').hidden=false;
   };
   const poll=()=>{
@@ -46,7 +46,7 @@
     timer=setInterval(async()=>{
       if(document.hidden||!current?.code)return;
       if(['delivered','cancelled'].includes(current.status))return clearInterval(timer);
-      try{const r=await fetch('/api/orders/'+current.code);if(r.ok){const o=await r.json();if(o.code===current.code&&o.status!==current.status)show(o,$('msg').textContent)}}catch{}
+      try{const r=await fetch('/api/orders/'+current.code);if(r.ok){const o=await r.json();if(o.code===current.code&&o.status!==current.status)show(o)}}catch{}
     },15000);
   };
   const clear=()=>{$('uerr').textContent='';$('username').removeAttribute('aria-invalid')};
@@ -61,21 +61,25 @@
     }
     clear();
     const go=[$('go'),$('go2')];go.forEach(b=>b.disabled=true);
-    let saved={amount:o.q,total:o.p,pay:o.pay,status:'waiting'};
+    let saved,error='We could not save your order. Check your connection and try again.';
     try{
-      const r=await fetch('/api/orders',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:o.user,amount:o.q,pay:o.pay,contact:o.contact})});
-      if(r.ok)saved=await r.json();
+      const r=await fetch('/api/orders',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:o.user,amount:o.q,pay:o.pay,contact:o.contact})}),j=await r.json();
+      if(r.ok)saved=j;else error=j.error||error;
     }catch{}
     go.forEach(b=>b.disabled=false);
-    const text=[saved.code?'Robux order '+saved.code:'Robux order','Username: '+o.user,`Amount: ${n(saved.amount)} Robux`,'Total: '+php(saved.total),'Payment: '+saved.pay,o.contact&&'Contact: '+o.contact,saved.code&&`Status: ${location.origin}/?order=${saved.code}`].filter(Boolean).join('\n');
-    if(saved.code)store({code:saved.code,text});
+    $('ferr').textContent=saved?'':error;
+    if(!saved)return $('ferr').scrollIntoView({block:'center'});
+    store({code:saved.code});
     $('copied').textContent='';
-    show(saved,text);poll();
+    show(saved);poll();
     $('done').focus({preventScroll:true});$('done').scrollIntoView({block:'start'});
+    const link=payLink(saved);
+    if(link)location.href=link;
   });
   $('copy').addEventListener('click',async()=>{
-    try{await navigator.clipboard.writeText($('msg').textContent);$('copied').textContent='Order copied. Paste it in a message to our contact person.'}
-    catch{getSelection().selectAllChildren($('msg'));$('copied').textContent='Your browser blocked copying. The text is selected, so copy it by hand.'}
+    const url=location.origin+'/?order='+current.code;
+    try{await navigator.clipboard.writeText(url);$('copied').textContent='Status link copied. Open it to check this order again.'}
+    catch{$('copied').textContent=url}
   });
   draw();
 
@@ -86,7 +90,7 @@
     try{
       const r=await fetch('/api/orders/'+code);if(!r.ok||current)return;
       const o=await r.json();
-      show(o,old?.code===code?old.text:'');poll();
+      show(o);poll();
       if(asked)$('done').scrollIntoView({block:'start'});
     }catch{}
   })();

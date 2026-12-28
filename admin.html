@@ -11,7 +11,6 @@
 body{background:var(--paper)}
 main{padding-block:32px 64px}
 h1{font-size:34px;line-height:1.1}
-#login{display:block;max-width:420px;margin-top:20px}#login .main{margin-top:12px}
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center}
 article{margin-top:14px;padding:18px;background:var(--card);border:2px solid var(--rule);border-radius:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 24px;align-items:center}
 article b{font-size:20px;overflow-wrap:anywhere}article p{color:var(--soft);overflow-wrap:anywhere}
@@ -24,13 +23,8 @@ article b{font-size:20px;overflow-wrap:anywhere}article p{color:var(--soft);over
 <body>
 <main class="wrap">
   <h1>Orders</h1>
-  <form id="login">
-    <label for="key">Admin password</label>
-    <input class="field" id="key" type="password" autocomplete="current-password">
-    <button class="main">Open orders</button>
-  </form>
   <p class="err" id="err" role="alert"></p>
-  <section id="panel" hidden>
+  <section>
     <div class="top"><p class="hint" id="count"></p><div class="steps"><button id="open" aria-pressed="true">Open</button><button id="all" aria-pressed="false">All</button><button id="out">Log out</button></div></div>
     <div id="list"></div>
   </section>

@@ -54,6 +54,7 @@
         <div class="total"><dt>Total</dt><dd id="s-total"></dd></div>
       </dl>
       <button class="main" id="go">Create order</button>
+      <p class="err" id="ferr" role="alert"></p>
     </aside>
   </form>
   <section class="paper done" id="done" tabindex="-1" hidden>
@@ -61,12 +62,9 @@
     <p class="hint" id="d-sum"></p>
     <ol class="track" id="track"><li>Payment received<small></small></li><li>Processing<small></small></li><li>Delivered<small></small></li></ol>
     <p class="now" id="now" role="status"></p>
-    <div id="send">
-      <p class="hint" id="hint"></p>
-      <pre id="msg"></pre>
-      <div class="row"><a class="main" id="payb" target="_blank" rel="noopener" hidden></a><button class="main" id="copy" type="button">Copy order</button><a class="main" data-discord target="_blank" rel="noopener">Message contact person</a></div>
-      <p class="hint" id="copied" role="status"></p>
-    </div>
+    <p class="hint" id="hint"></p>
+    <div class="row"><a class="main" id="payb" hidden></a><button class="main" id="copy" type="button">Copy status link</button></div>
+    <p class="hint" id="copied" role="status"></p>
   </section>
 </div>
 <div class="bar"><div><span id="b-amt"></span><b id="b-total"></b></div><button class="main" form="f" id="go2">Create order</button></div>
@@ -74,26 +72,26 @@
 <section class="low" id="how"><div class="wrap">
   <h2>How to order</h2>
   <ol>
-    <li><b>1. Choose</b>Pick an amount from 50 to 1,000 Robux.</li>
-    <li><b>2. Send</b>Give us your Roblox username with the order.</li>
-    <li><b>3. Pay</b>Use GCash, Maya or SPay.</li>
-    <li><b>4. Wait</b>We deliver the Robux to your username. Your order shows each step.</li>
+    <li><b>1. Choose</b>Enter your username and pick 50 to 1,000 Robux.</li>
+    <li><b>2. Pay</b>We open the payment page you chose.</li>
+    <li><b>3. Follow</b>Your order shows when we receive the payment and start processing.</li>
+    <li><b>4. Receive</b>We deliver the Robux to your username.</li>
   </ol>
 </div></section>
 <section class="qa" id="questions"><div class="wrap">
   <h2>Questions</h2>
   <div>
     <details open><summary>Do you need my password?</summary><p>No. We only ask for your username. Don’t share your password or a login code with anyone who claims to sell for us.</p></details>
-    <details><summary>Which payments can I use?</summary><p>You can pay in Philippine pesos with GCash, Maya or SPay.</p></details>
-    <details><summary>I typed the wrong username. What now?</summary><p>Fix it in the form and create the order again. If you already sent the order, message us before you pay.</p></details>
-    <details><summary>Can I buy more than 1,000 Robux?</summary><p>The price list stops at 1,000. Message us to ask about a larger amount.</p></details>
+    <details><summary>Which payments can I use?</summary><p>You can pay in Philippine pesos with GCash, Maya or SPay. We open the page you chose after you create the order.</p></details>
+    <details><summary>I typed the wrong username. What now?</summary><p>Create a new order with the right username before you pay. If you already paid, message our customer service with your order code.</p></details>
+    <details><summary>Can I buy more than 1,000 Robux?</summary><p>The price list stops at 1,000. Ask our customer service about a larger amount.</p></details>
   </div>
 </div></section>
 </main>
 <footer id="cp"><div class="wrap">
   <h2>Contact person</h2>
-  <p>Message us on Discord to send an order or ask a question.</p>
-  <a class="main" data-discord target="_blank" rel="noopener">Message us on Discord</a>
+  <p>Our customer service answers questions and helps with orders. Have your order code ready.</p>
+  <a class="main" data-discord target="_blank" rel="noopener">Chat with customer service on Discord</a>
   <p class="note">HueBlox is an independent seller. Roblox Corporation does not run or endorse this shop.</p>
 </div></footer>
 

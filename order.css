@@ -1,6 +1,15 @@
-.track{list-style:none;padding:0;margin:20px 0 12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.track li{padding-top:10px;border-top:8px solid var(--rule);color:var(--soft);line-height:1.3}
-.track li.ok{border-color:light-dark(#38764f,#7cc095);color:var(--ink);font-weight:700}
+.track{list-style:none;padding:0;margin:20px 0 16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.track li,#done{--c:#dd9a14}
+.track li:nth-child(2),#done[data-s=processing]{--c:#2b7fc9}
+.track li:nth-child(3),#done[data-s=delivered]{--c:#3a9a5f}
+#done[data-s=cancelled]{--c:#c23a55}
+.track li{line-height:1.3}
+.track li::before{content:"";display:block;height:12px;margin-bottom:10px;border-radius:99px;background:color-mix(in srgb,var(--c) 35%,var(--paper))}
+.track .ok,.track .on{font-weight:700}
+.track .ok::before{background:var(--c)}
+.track .on::before{background:linear-gradient(90deg,var(--c) 50%,color-mix(in srgb,var(--c) 35%,var(--paper)) 50%) 50% 0/200% 100%;animation:go 1.8s linear infinite}
+@keyframes go{from{background-position:100% 0}to{background-position:-100% 0}}
 .track small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
-.now{font-size:19px;font-weight:500}
+.now{display:inline-block;padding:8px 16px;border-radius:10px;font-size:19px;font-weight:500;background:color-mix(in srgb,var(--c) 25%,var(--card))}
+.done .row{margin-top:16px}
 .main:disabled{opacity:.6;cursor:wait}
