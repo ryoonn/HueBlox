@@ -17,7 +17,28 @@ const readShop = async (env, url) => {
   };
 };
 
-const createOrder = async (req, env, ip) => {
+// Tell the seller about a new order on Discord. A failed message never stops the order.
+const notify = async (env, origin, o) => {
+  const hook = (env.DISCORD_WEBHOOK || env['DISCORD_WEBHOOK.'] || '').trim();
+  if (!/^https:\/\/(?:\w+\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/\d+\/[\w-]+$/.test(hook)) return console.error('DISCORD_WEBHOOK is missing or not a webhook URL');
+  const code = s => '`' + String(s).replace(/`/g, "'") + '`', robux = o.amount.toLocaleString('en-PH') + ' Robux', php = '₱' + o.total.toLocaleString('en-PH');
+  const fields = [['Username', code(o.username)], ['Amount', robux], ['Total', php], ['Payment', o.pay]];
+  if (o.contact) fields.push(['Contact', code(o.contact)]);
+  const body = JSON.stringify({
+    content: `New order: ${robux}, ${php}, ${o.pay}`,
+    embeds: [{ title: 'Order ' + o.code, url: origin + '/admin', color: 0x735a9c, fields: fields.map(([name, value]) => ({ name, value, inline: true })), footer: { text: 'Not paid yet. Check the money before you mark it as received.' } }],
+    allowed_mentions: { parse: [] },
+  });
+  for (let i = 0; i < 2; i++) {
+    const r = await fetch(hook, { method: 'POST', headers: { 'content-type': 'application/json' }, body }).catch(() => null);
+    if (r?.ok) return;
+    console.error('Discord message failed', r?.status);
+    if (r && r.status < 500 && r.status !== 429) return;
+    await new Promise(done => setTimeout(done, 2000));
+  }
+};
+
+const createOrder = async (req, env, ip, ctx) => {
   const b = await req.json().catch(() => null);
   const username = String(b?.username || ''), contact = String(b?.contact || '').trim().slice(0, 80);
   const shop = await readShop(env, req.url), total = shop.prices.get(b?.amount);
@@ -28,6 +49,7 @@ const createOrder = async (req, env, ip) => {
   const code = newCode();
   await env.DB.prepare('INSERT INTO orders (code, username, amount, total, pay, contact, status, created_at, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
     .bind(code, username, b.amount, total, b.pay, contact, 'waiting', now, ip).run();
+  ctx.waitUntil(notify(env, new URL(req.url).origin, { code, username, amount: b.amount, total, pay: b.pay, contact }));
   return json({ code, amount: b.amount, total, pay: b.pay, status: 'waiting' }, 201);
 };
 
@@ -70,7 +92,7 @@ const setStatus = async (req, env, code) => {
 };
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const path = new URL(req.url).pathname;
     if (!path.startsWith('/api/')) {
       if (/^\/admin(\.html)?\/?$/.test(path) && !await loggedIn(req, env)) return new Response(null, { status: 302, headers: { location: '/login', 'cache-control': 'no-store' } });
@@ -78,7 +100,7 @@ export default {
     }
     try {
       const ip = await sha((env.ADMIN_KEY || '') + (req.headers.get('cf-connecting-ip') || ''));
-      if (path === '/api/orders' && req.method === 'POST') return await createOrder(req, env, ip);
+      if (path === '/api/orders' && req.method === 'POST') return await createOrder(req, env, ip, ctx);
       if (path === '/api/login' && req.method === 'POST') return await login(req, env, ip);
       if (path === '/api/logout' && req.method === 'POST') {
         const r = json({ ok: true });
