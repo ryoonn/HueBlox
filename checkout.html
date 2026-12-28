@@ -23,6 +23,7 @@ h1,h2{font-size:23px;line-height:1.2;font-weight:700;margin-bottom:14px}
 .item{padding:16px}
 .line{display:flex;justify-content:space-between;gap:16px;align-items:baseline}
 .line b{font-size:20px}
+.card .line{align-items:center}#coins svg{display:block}#price{margin-left:auto}
 #who{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:6px 6px 6px 14px;border-radius:10px;background:var(--paper)}
 #who span{overflow-wrap:anywhere}
 .small{min-height:44px;padding:6px 14px;border:0;border-radius:8px;background:none;color:var(--plum);font-weight:700;cursor:pointer}
@@ -51,7 +52,7 @@ dl div{display:flex;justify-content:space-between;gap:16px;padding:7px 0}dt{colo
   <section><div class="in">
     <h1>Your order</h1>
     <div class="card item">
-      <div class="line"><b id="name"></b><b id="price"></b></div>
+      <div class="line"><span id="coins"></span><b id="name"></b><b id="price"></b></div>
       <div id="who"><span>Roblox username: <b id="user"></b></span><button class="small" id="change" type="button">Edit</button></div>
       <form id="edit" hidden><div class="row"><input class="field" id="username" aria-label="Roblox username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="21"><button class="small">Save</button></div><p class="err" id="uerr" role="alert"></p></form>
     </div>
@@ -79,7 +80,7 @@ dl div{display:flex;justify-content:space-between;gap:16px;padding:7px 0}dt{colo
     $('ways').innerHTML=SHOP.payments.map((p,i)=>`<label class="way"><span><b>${p}</b><small>${WAYS[p]?.[0]||''}</small></span><em>${WAYS[p]?.[1]||''}</em><input type="radio" name="pay" value="${p}"${i?'':' checked'}></label>`).join('');
     const way=()=>document.querySelector('[name=pay]:checked').value;
     const draw=()=>{
-      $('name').textContent=$('d-name').textContent=cart.amount.toLocaleString('en-PH')+' Robux';
+      $('coins').innerHTML=coins(cart.amount);$('name').textContent=$('d-name').textContent=cart.amount.toLocaleString('en-PH')+' Robux';
       $('price').textContent=$('d-price').textContent=$('d-total').textContent=$('total').textContent=php(price);
       $('user').textContent=cart.username;$('d-fee').textContent=WAYS[way()]?.[1]||'';
     };

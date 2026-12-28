@@ -3,7 +3,7 @@
   document.querySelectorAll('[data-discord]').forEach(a=>a.href=SHOP.discord);
 
   const $=i=>document.getElementById(i),n=x=>x.toLocaleString('en-PH'),php=x=>'₱'+n(x);
-  $('amounts').innerHTML=PRICES.map(([q,p])=>`<label class="opt"><input type="radio" name="amt" id="amt-${q}" value="${q}"${q===500?' checked':''}><span><b>${n(q)} Robux</b><i>${php(p)}</i></span></label>`).join('');
+  $('amounts').innerHTML=PRICES.map(([q,p])=>`<label class="opt"><input type="radio" name="amt" id="amt-${q}" value="${q}"${q===500?' checked':''}><span>${coins(q)}<b>${n(q)} Robux</b><i>${php(p)}</i></span></label>`).join('');
 
   const read=()=>{const q=+document.querySelector('[name=amt]:checked').value;return{q,p:PRICES.find(x=>x[0]===q)[1],user:$('username').value.trim().replace(/^@/,''),contact:$('contact').value.trim()}};
   const draw=()=>{
