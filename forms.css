@@ -14,3 +14,6 @@
 .picks .opt span{align-items:center;padding:11px 8px;font-weight:500}
 .ask .main{margin-top:18px}.ask .line .main{margin-top:0}
 #more{margin-top:22px}
+/* Ten amounts: the last two share the third row, or sit side by side on phones */
+.amounts .opt:nth-last-child(2){grid-column:span 2}
+@media(max-width:560px){.amounts .opt:nth-last-child(-n+2){grid-column:auto}}

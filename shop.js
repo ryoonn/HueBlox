@@ -10,7 +10,6 @@ const SHOP = {
   },
   // [Robux, price in PHP]
   prices: [
-    [50, 35],
     [100, 70],
     [200, 120],
     [300, 180],
