@@ -46,7 +46,7 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
     </div>
   </div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
+<script src="qr.js"></script>
 <script>
 {
   // The shop's own GCash receive code (QR Ph format), without its checksum.
@@ -66,11 +66,10 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
     return out+c.toString(16).toUpperCase().padStart(4,'0');
   };
   const drawQR=total=>{
-    const q=qrcode(0,'M');q.addData(withAmount(total));q.make();
-    const n=q.getModuleCount(),s=16,c=$('qr'),g=c.getContext('2d');
+    const q=makeQR(withAmount(total)),n=q.length,s=16,c=$('qr'),g=c.getContext('2d');
     c.width=c.height=(n+8)*s;
     g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#000';
-    for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))g.fillRect((x+4)*s,(y+4)*s,s,s);
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q[y][x])g.fillRect((x+4)*s,(y+4)*s,s,s);
   };
   const $=i=>document.getElementById(i),code=new URLSearchParams(location.search).get('order')||'',home='/?order='+code;
   $('save').onclick=()=>$('qr').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=code+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
@@ -82,7 +81,7 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
       if(!r.ok)return;
       const o=await r.json();
       if(o.status!=='waiting'||o.pay!=='GCash')return location.replace(home);
-      if(typeof qrcode==='undefined'){$('msg').textContent='The QR code did not load. Check your connection and reload this page.';return}
+      if(typeof makeQR==='undefined'){$('msg').textContent='The QR code did not load. Check your connection and reload this page.';return}
       const php='₱'+o.total.toLocaleString('en-PH');
       if($('total').textContent!==php)drawQR(o.total);
       $('total').textContent=$('amount').textContent=$('amount2').textContent=php;
