@@ -36,6 +36,13 @@
     $('hint').textContent=link?'Not paid yet? Use the button. This page changes after we confirm your payment.':`We cannot take ${o.pay} payments here. Ask our customer service for help.`;
     $('payb').hidden=!link;if(link){$('payb').href=link;$('payb').textContent='Pay '+php(o.total)+' with '+o.pay}
     $('done').hidden=false;
+    // A finished order shows once. The next visit starts with a clean page; the status link still opens it.
+    const end=['delivered','cancelled'].includes(o.status);
+    $('shut').hidden=!end;
+    if(end){
+      if(stored()?.code===o.code)localStorage.removeItem('hb-order');
+      history.replaceState(null,'','/');
+    }
   };
   const poll=()=>{
     clearInterval(timer);
@@ -64,6 +71,7 @@
     try{await navigator.clipboard.writeText(url);$('copied').textContent='Status link copied. Open it to check this order again.'}
     catch{$('copied').textContent=url}
   });
+  $('shut').addEventListener('click',()=>{current=null;$('done').hidden=true;$('copied').textContent='';$('order').scrollIntoView({block:'start'});$('username').focus({preventScroll:true})});
   draw();
 
   // Reopen an order from its status link, or the last one made on this device.
