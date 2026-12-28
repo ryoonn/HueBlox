@@ -4,7 +4,7 @@ const HOUR = 3600e3;
 const PAY_TIME = HOUR;
 const timed = o => {
   const left = o.created_at + PAY_TIME - Date.now();
-  return o.status === 'waiting' ? { ...o, left, status: o.ref ? 'checking' : left > 0 ? 'waiting' : 'expired' } : o;
+  return o.status === 'waiting' ? { ...o, left, status: o.ref || o.claimed_at ? 'checking' : left > 0 ? 'waiting' : 'expired' } : o;
 };
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -41,6 +41,8 @@ const tell = async (env, req, { text, title, color, fields, footer }) => {
   }
 };
 const raw = s => s && '`' + String(s).replace(/`/g, "'") + '`';
+// QR Ph orders use the GCash code, so that money lands in GCash too.
+const wallet = o => o.pay === 'Maya' ? 'Maya' : 'GCash';
 const robux = o => o.amount.toLocaleString('en-PH') + ' Robux', php = o => '₱' + o.total.toLocaleString('en-PH');
 
 const createOrder = async (req, env, ip, ctx) => {
@@ -58,12 +60,25 @@ const createOrder = async (req, env, ip, ctx) => {
   ctx.waitUntil(tell(env, req, {
     text: `New order: ${robux(o)}, ${php(o)}, ${b.pay}`, title: 'Order ' + code, color: 0x735a9c,
     fields: [['Username', raw(username)], ['Amount', robux(o)], ['Total', php(o)], ['Payment', b.pay], ['Contact', raw(contact)]],
-    footer: 'Not paid yet. The buyer has 1 hour. Check the money before you mark it as received.',
+    footer: 'This user will pay soon.',
   }));
   return json({ code, amount: b.amount, total, pay: b.pay, status: 'waiting' }, 201);
 };
 
-// The buyer sends the reference number from the receipt. It is a claim, so the seller still compares it with GCash.
+// The buyer tapped "I have paid". Tell the seller once.
+const claimPaid = async (req, env, code, ctx) => {
+  const o = await env.DB.prepare('SELECT * FROM orders WHERE code = ?').bind(code).first();
+  if (!o) return json({ error: 'Order not found.' }, 404);
+  const first = (await env.DB.prepare("UPDATE orders SET claimed_at = ? WHERE code = ? AND claimed_at IS NULL AND ref IS NULL AND status = 'waiting'").bind(Date.now(), code).run()).meta.changes;
+  if (first) ctx.waitUntil(tell(env, req, {
+    text: `The customer already paid: ${php(o)} with ${o.pay}, order ${code}`, title: 'Order ' + code, color: 0xf2b01e,
+    fields: [['Username', raw(o.username)], ['Amount', robux(o)], ['Total', php(o)], ['Payment', o.pay], ['Contact', raw(o.contact)]],
+    footer: `The customer tapped "I have paid". Check the money in ${wallet(o)} before you send the Robux.`,
+  }));
+  return json({ ok: true });
+};
+
+// The buyer sends the reference number from the receipt. It is a claim, so the seller still compares it with the money received.
 const sendRef = async (req, env, code, ctx) => {
   const ref = String((await req.json().catch(() => null))?.ref || '').replace(/[\s-]/g, '').toUpperCase();
   if (!/^(?=.*\d)[A-Z0-9]{6,30}$/.test(ref)) return json({ error: 'Check the reference number. A GCash receipt shows 13 digits.' }, 400);
@@ -75,7 +90,7 @@ const sendRef = async (req, env, code, ctx) => {
   ctx.waitUntil(tell(env, req, {
     text: `Check payment: ${php(o)}, order ${code}`, title: 'Order ' + code, color: twin ? 0xc23a55 : 0xf2b01e,
     fields: [['Reference', raw(ref)], ['Total', php(o)], ['Payment', o.pay], ['Username', raw(o.username)], ['Contact', raw(o.contact)], ['Warning', twin && 'Order ' + twin + ' used this reference too']],
-    footer: 'Find this payment in your GCash transactions. Compare the amount and the time before you mark it as received.',
+    footer: `Find this payment in your ${wallet(o)} transactions. Compare the amount and the time before you mark it as received.`,
   }));
   return json({ code, status: 'checking' });
 };
@@ -149,15 +164,19 @@ export default {
       }
       let m = path.match(/^\/api\/orders\/(HB-[A-Z0-9]{10})$/);
       if (m && req.method === 'GET') {
-        const o = await env.DB.prepare('SELECT code, amount, total, pay, status, created_at, paid_at, processing_at, delivered_at, substr(ref, -4) AS ref, ref_at, rated_at FROM orders WHERE code = ?').bind(m[1]).first();
-        return o ? json(timed(o)) : json({ error: 'Order not found.' }, 404);
+        const o = await env.DB.prepare('SELECT code, amount, total, pay, status, created_at, paid_at, processing_at, delivered_at, substr(ref, -4) AS ref, ref_at, claimed_at, rated_at FROM orders WHERE code = ?').bind(m[1]).first();
+        if (!o) return json({ error: 'Order not found.' }, 404);
+        const t = timed(o);
+        // The Maya code holds a phone number, so only a buyer with an unpaid Maya order gets it.
+        if (o.pay === 'Maya' && t.left > 0 && !o.ref) Object.assign(t, JSON.parse(await env.DB.prepare("SELECT value FROM settings WHERE name = 'maya'").first('value') || '{}'));
+        return json(t);
       }
-      m = path.match(/^\/api\/orders\/(HB-[A-Z0-9]{10})\/(ref|rating)$/);
-      if (m && req.method === 'POST') return await (m[2] === 'ref' ? sendRef : rate)(req, env, m[1], ctx);
+      m = path.match(/^\/api\/orders\/(HB-[A-Z0-9]{10})\/(ref|rating|paid)$/);
+      if (m && req.method === 'POST') return await { ref: sendRef, rating: rate, paid: claimPaid }[m[2]](req, env, m[1], ctx);
       if (path.startsWith('/api/admin/')) {
         if (!await loggedIn(req, env)) return json({ error: 'Log in first.' }, 401);
         if (path === '/api/admin/orders' && req.method === 'GET') {
-          const { results } = await env.DB.prepare('SELECT code, username, amount, total, pay, contact, status, created_at, ref, ref_at, stars, easy, fast, comment FROM orders ORDER BY created_at DESC LIMIT 200').all();
+          const { results } = await env.DB.prepare('SELECT code, username, amount, total, pay, contact, status, created_at, ref, ref_at, claimed_at, stars, easy, fast, comment FROM orders ORDER BY created_at DESC LIMIT 200').all();
           return json(results.map(timed));
         }
         m = path.match(/^\/api\/admin\/orders\/(HB-[A-Z0-9]{10})$/);

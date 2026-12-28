@@ -18,7 +18,7 @@ h1{font-size:28px;line-height:1.15}
 .big{font-size:52px;font-weight:700;line-height:1.1;margin:10px 0 2px}
 #limit{display:inline-block;margin-top:12px;padding:6px 14px;border-radius:10px;background:color-mix(in srgb,#f2b01e 28%,var(--card))}#clock{font-variant-numeric:tabular-nums}
 ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
-.row a{margin-top:6px}
+.row .main{margin-top:6px}
 @media(max-width:720px){#box{grid-template-columns:minmax(0,1fr)}#left{max-width:300px;width:100%;margin:auto}}
 </style>
 </head>
@@ -40,12 +40,13 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
       <ol>
         <li id="s1">Save the QR image, or scan it from another phone.</li>
         <li id="s2"></li>
-        <li>Check that the receiver is <b>MA**A TE***A F.</b></li>
+        <li>Check that the receiver is <b id="to">MA**A TE***A F.</b></li>
         <li><span id="app"></span> fills in <b id="amount"></b> for you. If the amount is empty, type <span id="amount2"></span>.</li>
         <li>Send it and keep your receipt.</li>
       </ol>
       <p>Tap the button after you pay and send us the reference number. We use it to find your payment. Estimated time after that: <b id="wait"></b>.</p>
-      <div class="row"><a class="main" id="back">I have paid</a></div>
+      <p class="err" id="err" role="alert"></p>
+      <div class="row"><button class="main" id="back" type="button">I have paid</button></div>
     </div>
   </div>
 </main>
@@ -56,7 +57,7 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
   // The shop's own GCash receive code (QR Ph format), without its checksum.
   const BASE=atob('MDAwMjAxMDEwMjExMjc4MzAwMTJjb20ucDJwcXJwYXkwMTExR1hDSFBITTJYWFgwMjA4OTk5NjQ0MDMwMzE1MjE3MDIwMDAwMDAwNjU2MDQxN0RXUU00VEszSkRPMjU2Uk4xNTIwNDYwMTY1MzAzNjA4NTgwMlBINTkxNU1BKipBIFRFKioqQSBGLjYwMTVUb21pbm9ibyBQcm9wZXI2MTA0MTIzNA==');
   // Put the order total in the code: type 12 (one payment), field 54 (amount), new checksum.
-  const withAmount=total=>{
+  const withAmount=(BASE,total)=>{
     let out='';
     for(let i=0;i<BASE.length;){
       const tag=BASE.substr(i,2),end=i+4+Number(BASE.substr(i+2,2)),a=total.toFixed(2);
@@ -71,8 +72,8 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
   };
   const ua=navigator.userAgent,android=/Android/i.test(ua),ios=/iPhone|iPad|iPod/.test(ua)||/Mac/.test(ua)&&navigator.maxTouchPoints>1;
   let file,end=0;
-  const drawQR=total=>{
-    const q=makeQR(withAmount(total)),n=q.length,s=16,c=$('qr'),g=c.getContext('2d');
+  const drawQR=(base,total)=>{
+    const q=makeQR(withAmount(base,total)),n=q.length,s=16,c=$('qr'),g=c.getContext('2d');
     c.width=c.height=(n+8)*s;
     g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#000';
     for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q[y][x])g.fillRect((x+4)*s,(y+4)*s,s,s);
@@ -97,19 +98,29 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
       if(r.status===404)throw 0;
       if(!r.ok)return;
       const o=await r.json();
-      if(o.status!=='waiting'||!['GCash','QR Ph'].includes(o.pay))return location.replace(home);
-      if(typeof makeQR==='undefined'){$('msg').textContent='The QR code did not load. Check your connection and reload this page.';return}
+      const open=o.status==='waiting'||o.status==='checking'&&!o.ref&&o.left>0;
+      if(!open||!['GCash','Maya','QR Ph'].includes(o.pay))return location.replace(home);
+      const maya=o.pay==='Maya';
+      if(typeof makeQR==='undefined'||maya&&!o.qr){$('msg').textContent='The QR code did not load. Check your connection and reload this page.';return}
       end=Date.now()+o.left;tick();
       const php='₱'+o.total.toLocaleString('en-PH');
-      if($('total').textContent!==php)drawQR(o.total);
+      if($('total').textContent!==php)drawQR(maya?o.qr:BASE,o.total);
+      if(maya)$('to').textContent=o.to;
       $('total').textContent=$('amount').textContent=$('amount2').textContent=php;
       $('info').textContent=`Order ${o.code}, ${o.amount.toLocaleString('en-PH')} Robux`;
-      const own=o.pay==='GCash';
-      $('how').textContent='Pay with '+o.pay;$('app').textContent=own?'GCash':'Your app';
-      $('s2').textContent=own?'Open the GCash app yourself, tap QR, then upload the image from your photos.':'Open your bank or e-wallet app and upload the image to its QR scanner. Your app may add a fee.';
-      $('back').href=home;$('msg').hidden=true;$('box').hidden=false;
+      const own=o.pay!=='QR Ph';
+      $('how').textContent='Pay with '+o.pay;$('app').textContent=own?o.pay:'Your app';
+      $('s2').textContent=own?`Open the ${o.pay} app yourself, open its QR scanner, then upload the image from your photos.`:'Open your bank or e-wallet app and upload the image to its QR scanner. Your app may add a fee.';
+      $('msg').hidden=true;$('box').hidden=false;
     }catch(e){if(e===0){$('msg').textContent='We could not find this order. Go back to HueBlox and create it again.';clearInterval(timer)}}
   };
+  $('back').onclick=async()=>{
+    $('back').disabled=true;$('err').textContent='';
+    const r=await fetch(`/api/orders/${code}/paid`,{method:'POST'}).catch(()=>null);
+    if(r?.ok)return location.href=home;
+    $('back').disabled=false;$('err').textContent='We could not tell the shop. Check your connection and tap the button again.';
+  };
+  addEventListener('pageshow',()=>$('back').disabled=false);
   const tick=()=>{
     if(!end)return;
     const s=Math.max(0,Math.ceil((end-Date.now())/1000));

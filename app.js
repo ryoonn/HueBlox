@@ -29,7 +29,9 @@
   const start=o=>['checking','paid','processing'].includes(o.status)&&(o.ref_at||o.paid_at);
   const show=o=>{
     current=o;
-    const link=o.status==='waiting'?payLink(o):'',at=[o.paid_at,o.processing_at,o.delivered_at],on={waiting:0,checking:0,paid:1,processing:1}[o.status];
+    // After "I have paid" the form and the QR stay open until the reference number arrives.
+    const noRef=o.status==='checking'&&!o.ref,stale=o.status==='expired'||noRef&&o.left<=0;
+    const link=o.status==='waiting'||noRef&&!stale?payLink(o):'',at=[o.paid_at,o.processing_at,o.delivered_at],on={waiting:0,checking:0,paid:1,processing:1}[o.status];
     $('done').dataset.s={expired:'cancelled',checking:'waiting'}[o.status]||o.status;
     $('d-title').textContent='Order '+o.code;
     $('d-sum').textContent=`${n(o.amount)} Robux, ${php(o.total)}, ${o.pay}`;
@@ -37,18 +39,19 @@
     [...$('track').children].forEach((li,i)=>{li.className=i===on?'on':at[i]?'ok':'';li.querySelector('small').textContent=at[i]?new Date(at[i]).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):''});
     $('now').textContent=LINE[o.status];
     $('hint').hidden=!['waiting','checking','expired'].includes(o.status);
-    $('ref').hidden=!['waiting','expired'].includes(o.status);
+    $('ref').hidden=!['waiting','expired'].includes(o.status)&&!noRef;
+    $('refno').placeholder=o.pay==='GCash'?'13 digits on a GCash receipt':'Reference number';
     $('rate').hidden=o.status!=='delivered'||!!o.rated_at;
-    $('hint').textContent=o.status==='expired'?'Did you pay in time? Send the reference number from your receipt and we will check it.':o.status==='checking'?`We look for reference ending in ${o.ref} in our records. Did you type it wrong? Message our customer service.`:link?`Pay before ${new Date(Date.now()+o.left).toLocaleTimeString([],{timeStyle:'short'})}. This page changes after we confirm your payment.`:`We cannot take ${o.pay} payments here. Ask our customer service for help.`;
+    $('hint').textContent=o.status==='expired'?'Did you pay in time? Send the reference number from your receipt and we will check it.':noRef?`Send the reference number from your receipt so we can find your payment. Estimated time after that: ${WAIT}.`:o.status==='checking'?`We look for reference ending in ${o.ref} in our records. Did you type it wrong? Message our customer service.`:link?`Pay before ${new Date(Date.now()+o.left).toLocaleTimeString([],{timeStyle:'short'})}. This page changes after we confirm your payment.`:`We cannot take ${o.pay} payments here. Ask our customer service for help.`;
     const due=start(o)+SHOP.wait.to*60e3;
     $('eta').hidden=!start(o);
     if(start(o))$('eta').textContent=Date.now()<due?`Estimated time: ${WAIT}. Expect your Robux by about ${new Date(due).toLocaleTimeString([],{timeStyle:'short'})}.`:`This order needs more than ${SHOP.wait.to} minutes. Message our customer service and send your order code.`;
-    $('payb').hidden=!link;if(link){$('payb').href=link;$('payb').textContent='Pay '+php(o.total)+' with '+o.pay}
+    $('payb').hidden=!link;if(link){$('payb').href=link;$('payb').textContent=noRef?'Show the QR code again':'Pay '+php(o.total)+' with '+o.pay}
     $('done').hidden=false;
     // A finished order shows once. The next visit starts with a clean page; the status link still opens it.
     // An expired order stays for a day, because the buyer may have paid in time.
-    const end=['delivered','cancelled'].includes(o.status)||o.status==='expired'&&o.left<-23*3600e3;
-    $('shut').hidden=!end&&o.status!=='expired';
+    const end=['delivered','cancelled'].includes(o.status)||stale&&o.left<-23*3600e3;
+    $('shut').hidden=!end&&!stale;
     if(end)forget(o);
   };
   const forget=o=>{

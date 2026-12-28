@@ -26,6 +26,7 @@
         const twin = orders.find(x => x.ref === o.ref && x.code !== o.code);
         if (twin) info.append(el('p', 'Warning: order ' + twin.code + ' has the same reference.', { className: 'err' }));
       }
+      if (o.claimed_at && !o.ref) info.append(el('p', `Customer says they paid at ${new Date(o.claimed_at).toLocaleTimeString([], { timeStyle: 'short' })}. No reference number yet.`));
       if (o.stars) info.append(el('p', `Rating: ${o.stars} out of 5. Payment: ${o.easy}. Delivery: ${o.fast}.${o.comment ? ' “' + o.comment + '”' : ''}`));
       steps.append(...Object.entries(LABELS).map(([s, label]) => {
         const late = s === 'waiting' && { expired: 'Expired', checking: 'Check payment' }[o.status], b = el('button', late || label, { onclick: () => late || change(o, s) });

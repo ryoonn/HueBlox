@@ -71,7 +71,7 @@ dl div{display:flex;justify-content:space-between;gap:16px;padding:7px 0}dt{colo
 <script src="shop.js"></script>
 <script>
 {
-  const WAYS={GCash:['Pay from your GCash app','Free'],'QR Ph':['Maya, ShopeePay and bank apps','App fee may apply']};
+  const WAYS={GCash:['Pay from your GCash app','Free'],Maya:['Pay from your Maya app','App fee may apply'],'QR Ph':['ShopeePay and bank apps','App fee may apply']};
   const $=i=>document.getElementById(i),php=x=>'₱'+x.toLocaleString('en-PH'),ok=u=>/^\w{3,20}$/.test(u);
   let cart=null;try{cart=JSON.parse(sessionStorage.getItem('hb-cart'))}catch{}
   const price=SHOP.prices.find(p=>p[0]===cart?.amount)?.[1];
