@@ -18,6 +18,7 @@ button,input{font:inherit;color:inherit}
 .wrap{max-width:1120px;margin-inline:auto;padding-inline:max(16px,4vw)}
 .main{min-height:52px;padding:12px 22px;border:0;border-radius:10px;background:var(--plum);color:var(--onplum);font-weight:700;cursor:pointer}
 .main:hover{filter:brightness(1.08)}
+a.main{display:inline-flex;align-items:center;text-decoration:none}
 :focus-visible{outline:3px solid #e58fae;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -37,7 +38,7 @@ nav a:hover{text-decoration:underline}
 <header class="hero">
   <svg id="pond" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
   <div class="wrap">
-    <nav aria-label="Page"><a href="#order">Order</a><a href="#how">How to order</a><a href="#questions">Questions</a></nav>
+    <nav aria-label="Page"><a href="#order">Order</a><a href="#how">How to order</a><a href="#questions">Questions</a><a data-discord target="_blank" rel="noopener">Discord</a></nav>
     <h1>HueBlox</h1>
     <p class="tape">Via username only</p>
   </div>
@@ -92,6 +93,7 @@ legend+*{clear:both}
 .sum .total{align-items:baseline;border:0}.total dd{font-size:36px;font-weight:700;line-height:1.1}
 .sum .main{width:100%}
 .done{margin-top:24px;scroll-margin-top:20px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
 .done pre{margin:16px 0;padding:16px;background:var(--card);border-radius:10px;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
 .bar{display:none}
 [hidden]{display:none!important}
@@ -140,9 +142,9 @@ legend+*{clear:both}
   </form>
   <section class="paper done" id="done" tabindex="-1" hidden>
     <h2>Send us this order</h2>
-    <p class="hint">Copy the text and paste it into your chat with us. Pay after we reply with the payment details.</p>
+    <p class="hint">Copy the text, then send it to us on Discord. Pay after we reply with the payment details.</p>
     <pre id="msg"></pre>
-    <button class="main" id="copy" type="button">Copy order</button>
+    <div class="row"><button class="main" id="copy" type="button">Copy order</button><a class="main" data-discord target="_blank" rel="noopener">Open Discord</a></div>
     <p class="hint" id="copied" role="status"></p>
   </section>
 </div>
@@ -183,11 +185,11 @@ footer{background:var(--deep);color:#e4eef4;padding-block:28px;font-size:16px}
 </main>
 <footer><div class="wrap">HueBlox is an independent seller. Roblox Corporation does not run or endorse this shop.</div></footer>
 
+<script src="shop.js"></script>
 <script>
 {
-  // Edit your shop here: [Robux, price in PHP]
-  const PRICES=[[50,35],[100,70],[200,120],[300,180],[400,230],[500,290],[600,350],[700,410],[800,470],[900,525],[1000,580]];
-  const PAYMENTS=['GCash','Maya','SPay'];
+  const PRICES=SHOP.prices,PAYMENTS=SHOP.payments;
+  document.querySelectorAll('[data-discord]').forEach(a=>a.href=SHOP.discord);
 
   const $=i=>document.getElementById(i),n=x=>x.toLocaleString('en-PH'),php=x=>'₱'+n(x);
   $('amounts').innerHTML=PRICES.map(([q,p])=>`<label class="opt"><input type="radio" name="amt" id="amt-${q}" value="${q}"${q===500?' checked':''}><span><b>${n(q)} Robux</b><i>${php(p)}</i></span></label>`).join('');
@@ -218,7 +220,7 @@ footer{background:var(--deep);color:#e4eef4;padding-block:28px;font-size:16px}
     $('done').hidden=false;$('done').focus({preventScroll:true});$('done').scrollIntoView({block:'start'});
   });
   $('copy').addEventListener('click',async()=>{
-    try{await navigator.clipboard.writeText($('msg').textContent);$('copied').textContent='Order copied. Paste it into your chat with us.'}
+    try{await navigator.clipboard.writeText($('msg').textContent);$('copied').textContent='Order copied. Open Discord and paste it in a message to us.'}
     catch{getSelection().selectAllChildren($('msg'));$('copied').textContent='Your browser blocked copying. The text is selected, so copy it by hand.'}
   });
   draw();
