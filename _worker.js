@@ -4,7 +4,7 @@ const HOUR = 3600e3;
 const PAY_TIME = HOUR;
 const timed = o => {
   const left = o.created_at + PAY_TIME - Date.now();
-  return o.status === 'waiting' ? { ...o, left, status: left > 0 ? 'waiting' : 'expired' } : o;
+  return o.status === 'waiting' ? { ...o, left, status: o.ref ? 'checking' : left > 0 ? 'waiting' : 'expired' } : o;
 };
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -23,16 +23,13 @@ const readShop = async (env, url) => {
   };
 };
 
-// Tell the seller about a new order on Discord. A failed message never stops the order.
-const notify = async (env, origin, o) => {
+// Tell the seller on Discord. A failed message never stops the buyer.
+const tell = async (env, req, { text, title, color, fields, footer }) => {
   const hook = (env.DISCORD_WEBHOOK || env['DISCORD_WEBHOOK.'] || '').trim();
   if (!/^https:\/\/(?:\w+\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/\d+\/[\w-]+$/.test(hook)) return console.error('DISCORD_WEBHOOK is missing or not a webhook URL');
-  const code = s => '`' + String(s).replace(/`/g, "'") + '`', robux = o.amount.toLocaleString('en-PH') + ' Robux', php = '₱' + o.total.toLocaleString('en-PH');
-  const fields = [['Username', code(o.username)], ['Amount', robux], ['Total', php], ['Payment', o.pay]];
-  if (o.contact) fields.push(['Contact', code(o.contact)]);
   const body = JSON.stringify({
-    content: `New order: ${robux}, ${php}, ${o.pay}`,
-    embeds: [{ title: 'Order ' + o.code, url: origin + '/admin', color: 0x735a9c, fields: fields.map(([name, value]) => ({ name, value, inline: true })), footer: { text: 'Not paid yet. The buyer has 1 hour. Check the money before you mark it as received.' } }],
+    content: text,
+    embeds: [{ title, url: new URL(req.url).origin + '/admin', color, fields: fields.filter(f => f[1]).map(([name, value]) => ({ name, value, inline: true })), footer: { text: footer } }],
     allowed_mentions: { parse: [] },
   });
   for (let i = 0; i < 2; i++) {
@@ -43,6 +40,8 @@ const notify = async (env, origin, o) => {
     await new Promise(done => setTimeout(done, 2000));
   }
 };
+const raw = s => s && '`' + String(s).replace(/`/g, "'") + '`';
+const robux = o => o.amount.toLocaleString('en-PH') + ' Robux', php = o => '₱' + o.total.toLocaleString('en-PH');
 
 const createOrder = async (req, env, ip, ctx) => {
   const b = await req.json().catch(() => null);
@@ -55,8 +54,43 @@ const createOrder = async (req, env, ip, ctx) => {
   const code = newCode();
   await env.DB.prepare('INSERT INTO orders (code, username, amount, total, pay, contact, status, created_at, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
     .bind(code, username, b.amount, total, b.pay, contact, 'waiting', now, ip).run();
-  ctx.waitUntil(notify(env, new URL(req.url).origin, { code, username, amount: b.amount, total, pay: b.pay, contact }));
+  const o = { amount: b.amount, total };
+  ctx.waitUntil(tell(env, req, {
+    text: `New order: ${robux(o)}, ${php(o)}, ${b.pay}`, title: 'Order ' + code, color: 0x735a9c,
+    fields: [['Username', raw(username)], ['Amount', robux(o)], ['Total', php(o)], ['Payment', b.pay], ['Contact', raw(contact)]],
+    footer: 'Not paid yet. The buyer has 1 hour. Check the money before you mark it as received.',
+  }));
   return json({ code, amount: b.amount, total, pay: b.pay, status: 'waiting' }, 201);
+};
+
+// The buyer sends the reference number from the receipt. It is a claim, so the seller still compares it with GCash.
+const sendRef = async (req, env, code, ctx) => {
+  const ref = String((await req.json().catch(() => null))?.ref || '').replace(/[\s-]/g, '').toUpperCase();
+  if (!/^(?=.*\d)[A-Z0-9]{6,30}$/.test(ref)) return json({ error: 'Check the reference number. A GCash receipt shows 13 digits.' }, 400);
+  const o = await env.DB.prepare('SELECT * FROM orders WHERE code = ?').bind(code).first();
+  if (!o) return json({ error: 'Order not found.' }, 404);
+  const saved = o.status === 'waiting' && !o.ref && (await env.DB.prepare("UPDATE orders SET ref = ?, ref_at = ? WHERE code = ? AND ref IS NULL AND status = 'waiting'").bind(ref, Date.now(), code).run()).meta.changes;
+  if (!saved) return json({ error: 'We already have a reference number or an update for this order. Reload the page.' }, 409);
+  const twin = await env.DB.prepare('SELECT code FROM orders WHERE ref = ? AND code <> ? LIMIT 1').bind(ref, code).first('code');
+  ctx.waitUntil(tell(env, req, {
+    text: `Check payment: ${php(o)}, order ${code}`, title: 'Order ' + code, color: twin ? 0xc23a55 : 0xf2b01e,
+    fields: [['Reference', raw(ref)], ['Total', php(o)], ['Payment', o.pay], ['Username', raw(o.username)], ['Contact', raw(o.contact)], ['Warning', twin && 'Order ' + twin + ' used this reference too']],
+    footer: 'Find this payment in your GCash transactions. Compare the amount and the time before you mark it as received.',
+  }));
+  return json({ code, status: 'checking' });
+};
+
+const EASY = ['Easy', 'Okay', 'Hard'], FAST = ['Fast', 'Okay', 'Slow'];
+const rate = async (req, env, code, ctx) => {
+  const b = await req.json().catch(() => null), comment = String(b?.comment || '').trim().slice(0, 500);
+  if (![1, 2, 3, 4, 5].includes(b?.stars) || !EASY.includes(b.easy) || !FAST.includes(b.fast)) return json({ error: 'Answer the first three questions.' }, 400);
+  const saved = (await env.DB.prepare("UPDATE orders SET stars = ?, easy = ?, fast = ?, comment = ?, rated_at = ? WHERE code = ? AND status = 'delivered' AND rated_at IS NULL").bind(b.stars, b.easy, b.fast, comment, Date.now(), code).run()).meta.changes;
+  if (!saved) return json({ error: 'You can rate a delivered order once.' }, 409);
+  ctx.waitUntil(tell(env, req, {
+    text: `New rating: ${b.stars} out of 5`, title: 'Order ' + code, color: 0x2fa75f,
+    fields: [['Stars', '★'.repeat(b.stars) + '☆'.repeat(5 - b.stars)], ['Payment', b.easy], ['Delivery', b.fast], ['Comment', raw(comment)]], footer: 'See all ratings in admin.',
+  }));
+  return json({ ok: true });
 };
 
 // Admin session: a signed expiry time in an HttpOnly cookie. A new ADMIN_KEY ends every session.
@@ -115,13 +149,15 @@ export default {
       }
       let m = path.match(/^\/api\/orders\/(HB-[A-Z0-9]{10})$/);
       if (m && req.method === 'GET') {
-        const o = await env.DB.prepare('SELECT code, amount, total, pay, status, created_at, paid_at, processing_at, delivered_at FROM orders WHERE code = ?').bind(m[1]).first();
+        const o = await env.DB.prepare('SELECT code, amount, total, pay, status, created_at, paid_at, processing_at, delivered_at, substr(ref, -4) AS ref, rated_at FROM orders WHERE code = ?').bind(m[1]).first();
         return o ? json(timed(o)) : json({ error: 'Order not found.' }, 404);
       }
+      m = path.match(/^\/api\/orders\/(HB-[A-Z0-9]{10})\/(ref|rating)$/);
+      if (m && req.method === 'POST') return await (m[2] === 'ref' ? sendRef : rate)(req, env, m[1], ctx);
       if (path.startsWith('/api/admin/')) {
         if (!await loggedIn(req, env)) return json({ error: 'Log in first.' }, 401);
         if (path === '/api/admin/orders' && req.method === 'GET') {
-          const { results } = await env.DB.prepare('SELECT code, username, amount, total, pay, contact, status, created_at FROM orders ORDER BY created_at DESC LIMIT 200').all();
+          const { results } = await env.DB.prepare('SELECT code, username, amount, total, pay, contact, status, created_at, ref, ref_at, stars, easy, fast, comment FROM orders ORDER BY created_at DESC LIMIT 200').all();
           return json(results.map(timed));
         }
         m = path.match(/^\/api\/admin\/orders\/(HB-[A-Z0-9]{10})$/);

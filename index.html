@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700&family=Playball&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="order.css">
+<link rel="stylesheet" href="forms.css">
 </head>
 <body>
 
@@ -57,6 +58,19 @@
     <ol class="track" id="track"><li>Payment received<small></small></li><li>Processing<small></small></li><li>Delivered<small></small></li></ol>
     <p class="now" id="now" role="status" style="margin-top:12px"></p>
     <p class="hint" id="hint"></p>
+    <form class="ask" id="ref" novalidate hidden>
+      <label class="q" for="refno">Did you pay? Type the reference number from your receipt.</label>
+      <div class="line"><input class="field" id="refno" autocomplete="off" maxlength="40" placeholder="13 digits on a GCash receipt"><button class="main">Send number</button></div>
+      <p class="err" role="alert"></p>
+    </form>
+    <form class="ask" id="rate" novalidate hidden>
+      <fieldset><legend>How was your order?</legend><div class="stars"><label>★<input type="radio" name="stars" value="1" aria-label="1 star"></label><label>★<input type="radio" name="stars" value="2" aria-label="2 stars"></label><label>★<input type="radio" name="stars" value="3" aria-label="3 stars"></label><label>★<input type="radio" name="stars" value="4" aria-label="4 stars"></label><label>★<input type="radio" name="stars" value="5" aria-label="5 stars"></label></div></fieldset>
+      <fieldset><legend>How was the payment?</legend><div class="picks"><label class="opt"><input type="radio" name="easy" value="Easy"><span>Easy</span></label><label class="opt"><input type="radio" name="easy" value="Okay"><span>Okay</span></label><label class="opt"><input type="radio" name="easy" value="Hard"><span>Hard</span></label></div></fieldset>
+      <fieldset><legend>How fast did your Robux arrive?</legend><div class="picks"><label class="opt"><input type="radio" name="fast" value="Fast"><span>Fast</span></label><label class="opt"><input type="radio" name="fast" value="Okay"><span>Okay</span></label><label class="opt"><input type="radio" name="fast" value="Slow"><span>Slow</span></label></div></fieldset>
+      <div id="more"><label class="q" for="comment">What can we do better? You can skip this.</label><textarea class="field" id="comment" name="comment" maxlength="500"></textarea></div>
+      <p class="err" role="alert"></p>
+      <button class="main">Send rating</button>
+    </form>
     <div class="row"><a class="main" id="payb" hidden></a><button class="main" id="copy" type="button">Copy status link</button><button class="main" id="shut" type="button" hidden>Close</button></div>
     <p class="hint" id="copied" role="status"></p>
   </section>

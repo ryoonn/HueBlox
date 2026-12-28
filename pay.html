@@ -13,7 +13,7 @@ main{max-width:860px;margin:auto}
 .logo{font:400 44px/1.1 Playball,cursive;color:#fff;text-decoration:none;display:inline-block;margin-bottom:16px}
 #box{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px 36px}
 #qr{display:block;width:100%;background:#fff;border-radius:10px}
-#save,#open{width:100%;margin-top:12px;justify-content:center}
+#save{width:100%;margin-top:12px;justify-content:center}
 h1{font-size:28px;line-height:1.15}
 .big{font-size:52px;font-weight:700;line-height:1.1;margin:10px 0 2px}
 #limit{display:inline-block;margin-top:12px;padding:6px 14px;border-radius:10px;background:color-mix(in srgb,#f2b01e 28%,var(--card))}#clock{font-variant-numeric:tabular-nums}
@@ -30,8 +30,7 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
     <div id="left">
       <canvas id="qr" role="img" aria-label="Payment QR code"></canvas>
       <button class="main" id="save" type="button">Save QR image</button>
-      <a class="main" id="open" hidden>Open GCash</a>
-      <p class="hint" id="tip" hidden>If a button does nothing, open this page in Chrome or Safari.</p>
+      <p class="hint" id="tip" hidden>If the image does not save, open this page in Chrome or Safari, or take a screenshot.</p>
     </div>
     <div>
       <h1 id="how"></h1>
@@ -45,8 +44,8 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
         <li><span id="app"></span> fills in <b id="amount"></b> for you. If the amount is empty, type <span id="amount2"></span>.</li>
         <li>Send it and keep your receipt.</li>
       </ol>
-      <p>We check each payment by hand. Your order changes after we see the money.</p>
-      <div class="row"><a class="main" id="back">See order status</a></div>
+      <p>Tap the button after you pay and send us the reference number. We use it to find your payment.</p>
+      <div class="row"><a class="main" id="back">I have paid</a></div>
     </div>
   </div>
 </main>
@@ -86,8 +85,6 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
     const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   };
   if(android||ios){
-    const store='https://play.google.com/store/apps/details?id=com.globe.gcash.android';
-    $('open').href=android?'intent://#Intent;scheme=gcash;package=com.globe.gcash.android;S.browser_fallback_url='+encodeURIComponent(store)+';end':'gcash://';
     $('tip').hidden=false;
     $('s1').textContent=ios?'Tap Save QR image, then choose Save Image.':'Tap Save QR image.';
   }
@@ -107,8 +104,7 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
       $('info').textContent=`Order ${o.code}, ${o.amount.toLocaleString('en-PH')} Robux`;
       const own=o.pay==='GCash';
       $('how').textContent='Pay with '+o.pay;$('app').textContent=own?'GCash':'Your app';
-      $('s2').textContent=own?'Open GCash, tap QR and upload the image.':'Open your bank or e-wallet app and upload the image to its QR scanner. Your app may add a fee.';
-      $('open').hidden=!own||!(android||ios);
+      $('s2').textContent=own?'Open the GCash app yourself, tap QR, then upload the image from your photos.':'Open your bank or e-wallet app and upload the image to its QR scanner. Your app may add a fee.';
       $('back').href=home;$('msg').hidden=true;$('box').hidden=false;
     }catch(e){if(e===0){$('msg').textContent='We could not find this order. Go back to HueBlox and create it again.';clearInterval(timer)}}
   };
