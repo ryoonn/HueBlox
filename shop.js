@@ -5,7 +5,7 @@ const SHOP = {
   // Paste a payment link that starts with https:// between the quotes.
   // {amount} becomes the total in PHP and {order} becomes the order code.
   paymentLinks: {
-    GCash: '',
+    GCash: 'https://hueblox.pages.dev/pay?order={order}',
     Maya: '',
     SPay: '',
   },

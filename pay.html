@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pay with GCash, HueBlox</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700&family=Playball&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+body{padding:32px 16px}
+main{max-width:860px;margin:auto}
+.logo{font:400 44px/1.1 Playball,cursive;color:#fff;text-decoration:none;display:inline-block;margin-bottom:16px}
+#box{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px 36px}
+#qr{display:block;width:100%;background:#fff;border-radius:10px}
+#save{width:100%;margin-top:12px}
+h1{font-size:28px;line-height:1.15}
+.big{font-size:52px;font-weight:700;line-height:1.1;margin:10px 0 2px}
+ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
+.row a{margin-top:6px}
+@media(max-width:720px){#box{grid-template-columns:minmax(0,1fr)}#left{max-width:300px;width:100%;margin:auto}}
+</style>
+</head>
+<body>
+<main>
+  <a class="logo" href="/">HueBlox</a>
+  <p class="paper" id="msg" role="status">Loading your order.</p>
+  <div class="paper" id="box" hidden>
+    <div id="left">
+      <canvas id="qr" width="976" height="976" role="img" aria-label="GCash QR code"></canvas>
+      <button class="main" id="save" type="button">Save QR image</button>
+    </div>
+    <div>
+      <h1>Pay with GCash</h1>
+      <p class="big" id="total"></p>
+      <p class="hint" id="info"></p>
+      <ol>
+        <li>Save the QR image, or scan it from another phone.</li>
+        <li>Open GCash, tap QR and upload the image.</li>
+        <li>Check that the receiver is <b>MA**A TE***A F.</b></li>
+        <li>Send the exact total. Keep your receipt.</li>
+      </ol>
+      <p>We check each payment by hand. Your order changes after we see the money.</p>
+      <div class="row"><a class="main" id="back">See order status</a></div>
+    </div>
+  </div>
+</main>
+<script>
+{
+  // The shop's GCash QR code, stored as a 53 by 53 grid of dark and light squares.
+  const N=53,QR=[
+    'fe72b09a59a3fc11faada179906eb02721e524bb75168ae2',
+    'ded5dba8a92fed862ec16e3647d73107faaaaaaaaaafe01f',
+    '8f91fc2400be2e1dfe683be1cccd9c5cc12674d1c74c13d0',
+    'bde0b86984dd18aa28c84637d3dd1ac2c9c528f08d8e9555',
+    '55bd94041f87937a56215e7e14726d70ee2079145acda07a',
+    'b41cc949d2fc48a97d07a94a05e753bf46a3ce327e7e09c4',
+    '12340b315211b94f4289322b5254badfac74f8491fb4c7bb',
+    '5c7a4b44a6a1df6aefe6a171916b13145105ff40df8580ff',
+    '6a38d5c94c53d7d90772c559225e19e820ee92cb72d6e51b',
+    '692d0a84a79cd0ab44c0b3d923115b01c99f8027a1e52daf',
+    '014402d466403f15db6c32c59d6893309ca059131e1e7a36',
+    'a34bde2c062c09620ce24b104b7577c5d8031bdf54c07301',
+    '0922a5a12a8d8f94e4fb007d2445e4b447f8a74ab6bd2a50',
+    '5438d1354510baf37af83c6ff5d43be492c978eeabf33c4f',
+    '913f047fd8959939afef6d2b0193a80'
+  ].join('');
+  const $=i=>document.getElementById(i),code=new URLSearchParams(location.search).get('order')||'',home='/?order='+code;
+  const g=$('qr').getContext('2d'),s=16;
+  g.fillStyle='#fff';g.fillRect(0,0,976,976);g.fillStyle='#000';
+  for(let i=0;i<N*N;i++)if(parseInt(QR[i>>2],16)>>(3-i%4)&1)g.fillRect((i%N+4)*s,((i/N|0)+4)*s,s,s);
+  $('save').onclick=()=>$('qr').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='hueblox-gcash-qr.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
+  const load=async()=>{
+    try{
+      if(!/^HB-[A-Z0-9]{10}$/.test(code))throw 0;
+      const r=await fetch('/api/orders/'+code);
+      if(r.status===404)throw 0;
+      if(!r.ok)return;
+      const o=await r.json();
+      if(o.status!=='waiting'||o.pay!=='GCash')return location.replace(home);
+      $('total').textContent='₱'+o.total.toLocaleString('en-PH');
+      $('info').textContent=`Order ${o.code}, ${o.amount.toLocaleString('en-PH')} Robux`;
+      $('back').href=home;$('msg').hidden=true;$('box').hidden=false;
+    }catch(e){if(e===0){$('msg').textContent='We could not find this order. Go back to HueBlox and create it again.';clearInterval(timer)}}
+  };
+  const timer=setInterval(()=>{if(!document.hidden)load()},15000);
+  load();
+}
+</script>
+</body>
+</html>
