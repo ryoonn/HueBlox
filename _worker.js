@@ -149,7 +149,7 @@ export default {
       }
       let m = path.match(/^\/api\/orders\/(HB-[A-Z0-9]{10})$/);
       if (m && req.method === 'GET') {
-        const o = await env.DB.prepare('SELECT code, amount, total, pay, status, created_at, paid_at, processing_at, delivered_at, substr(ref, -4) AS ref, rated_at FROM orders WHERE code = ?').bind(m[1]).first();
+        const o = await env.DB.prepare('SELECT code, amount, total, pay, status, created_at, paid_at, processing_at, delivered_at, substr(ref, -4) AS ref, ref_at, rated_at FROM orders WHERE code = ?').bind(m[1]).first();
         return o ? json(timed(o)) : json({ error: 'Order not found.' }, 404);
       }
       m = path.match(/^\/api\/orders\/(HB-[A-Z0-9]{10})\/(ref|rating)$/);

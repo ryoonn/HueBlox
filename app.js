@@ -2,6 +2,8 @@
   const PRICES=SHOP.prices;
   document.querySelectorAll('[data-discord]').forEach(a=>a.href=SHOP.discord);
 
+  const WAIT=`${SHOP.wait.from} to ${SHOP.wait.to} minutes`;
+  document.querySelectorAll('[data-wait]').forEach(e=>e.textContent=WAIT);
   const $=i=>document.getElementById(i),n=x=>x.toLocaleString('en-PH'),php=x=>'₱'+n(x);
   $('amounts').innerHTML=PRICES.map(([q,p])=>`<label class="opt"><input type="radio" name="amt" id="amt-${q}" value="${q}"${q===500?' checked':''}><span>${coins(q)}<b>${n(q)} Robux</b><i>${php(p)}</i></span></label>`).join('');
 
@@ -23,6 +25,8 @@
     l=String(l||'').replaceAll('{amount}',o.total).replaceAll('{order}',o.code||'');
     return l.startsWith('https://')?l:'';
   };
+  // The wait starts at the reference number, or at the payment if the buyer sent no number.
+  const start=o=>['checking','paid','processing'].includes(o.status)&&(o.ref_at||o.paid_at);
   const show=o=>{
     current=o;
     const link=o.status==='waiting'?payLink(o):'',at=[o.paid_at,o.processing_at,o.delivered_at],on={waiting:0,checking:0,paid:1,processing:1}[o.status];
@@ -36,6 +40,9 @@
     $('ref').hidden=!['waiting','expired'].includes(o.status);
     $('rate').hidden=o.status!=='delivered'||!!o.rated_at;
     $('hint').textContent=o.status==='expired'?'Did you pay in time? Send the reference number from your receipt and we will check it.':o.status==='checking'?`We look for reference ending in ${o.ref} in our records. Did you type it wrong? Message our customer service.`:link?`Pay before ${new Date(Date.now()+o.left).toLocaleTimeString([],{timeStyle:'short'})}. This page changes after we confirm your payment.`:`We cannot take ${o.pay} payments here. Ask our customer service for help.`;
+    const due=start(o)+SHOP.wait.to*60e3;
+    $('eta').hidden=!start(o);
+    if(start(o))$('eta').textContent=Date.now()<due?`Estimated time: ${WAIT}. Expect your Robux by about ${new Date(due).toLocaleTimeString([],{timeStyle:'short'})}.`:`This order needs more than ${SHOP.wait.to} minutes. Message our customer service and send your order code.`;
     $('payb').hidden=!link;if(link){$('payb').href=link;$('payb').textContent='Pay '+php(o.total)+' with '+o.pay}
     $('done').hidden=false;
     // A finished order shows once. The next visit starts with a clean page; the status link still opens it.
@@ -53,7 +60,7 @@
     timer=setInterval(async()=>{
       if(document.hidden||!current?.code)return;
       if(['delivered','cancelled'].includes(current.status))return clearInterval(timer);
-      try{const r=await fetch('/api/orders/'+current.code);if(r.ok){const o=await r.json();if(o.code===current.code&&o.status!==current.status)show(o)}}catch{}
+      try{const r=await fetch('/api/orders/'+current.code);if(r.ok){const o=await r.json();if(o.code===current.code&&(o.status!==current.status||start(o)))show(o)}}catch{}
     },15000);
   };
   const send=async(id,path,data,done)=>{
@@ -69,7 +76,7 @@
   $('ref').addEventListener('submit',e=>{
     e.preventDefault();
     const ref=$('refno').value.replace(/[\s-]/g,'');
-    send('ref','ref',{ref},o=>{show({...o,status:'checking',ref:ref.slice(-4)});$('now').scrollIntoView({block:'center'})});
+    send('ref','ref',{ref},o=>{show({...o,status:'checking',ref:ref.slice(-4),ref_at:Date.now()});$('now').scrollIntoView({block:'center'})});
   });
   $('rate').addEventListener('submit',e=>{
     e.preventDefault();

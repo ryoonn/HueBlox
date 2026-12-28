@@ -17,3 +17,4 @@
 /* Ten amounts: the last two share the third row, or sit side by side on phones */
 .amounts .opt:nth-last-child(2){grid-column:span 2}
 @media(max-width:560px){.amounts .opt:nth-last-child(-n+2){grid-column:auto}}
+#eta{margin-top:12px;font-weight:700}

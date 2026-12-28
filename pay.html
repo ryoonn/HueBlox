@@ -44,11 +44,12 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
         <li><span id="app"></span> fills in <b id="amount"></b> for you. If the amount is empty, type <span id="amount2"></span>.</li>
         <li>Send it and keep your receipt.</li>
       </ol>
-      <p>Tap the button after you pay and send us the reference number. We use it to find your payment.</p>
+      <p>Tap the button after you pay and send us the reference number. We use it to find your payment. Estimated time after that: <b id="wait"></b>.</p>
       <div class="row"><a class="main" id="back">I have paid</a></div>
     </div>
   </div>
 </main>
+<script src="shop.js"></script>
 <script src="qr.js"></script>
 <script>
 {
@@ -88,6 +89,7 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
     $('tip').hidden=false;
     $('s1').textContent=ios?'Tap Save QR image, then choose Save Image.':'Tap Save QR image.';
   }
+  $('wait').textContent=`${SHOP.wait.from} to ${SHOP.wait.to} minutes`;
   const load=async()=>{
     try{
       if(!/^HB-[A-Z0-9]{10}$/.test(code))throw 0;

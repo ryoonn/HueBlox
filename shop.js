@@ -8,6 +8,8 @@ const SHOP = {
     GCash: 'https://hueblox.pages.dev/pay?order={order}',
     'QR Ph': 'https://hueblox.pages.dev/pay?order={order}',
   },
+  // Estimated minutes from the reference number to the Robux. Buyers see this.
+  wait: { from: 5, to: 8 },
   // [Robux, price in PHP]
   prices: [
     [100, 70],
