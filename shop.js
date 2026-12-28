@@ -1,13 +1,12 @@
 // Edit your shop here, then save.
 const SHOP = {
   discord: 'https://discord.com/users/1377967260047638558',
-  payments: ['GCash', 'Maya', 'SPay'],
+  payments: ['GCash', 'QR Ph'],
   // Paste a payment link that starts with https:// between the quotes.
   // {amount} becomes the total in PHP and {order} becomes the order code.
   paymentLinks: {
     GCash: 'https://hueblox.pages.dev/pay?order={order}',
-    Maya: '',
-    SPay: '',
+    'QR Ph': 'https://hueblox.pages.dev/pay?order={order}',
   },
   // [Robux, price in PHP]
   prices: [

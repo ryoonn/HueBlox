@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Pay with GCash, HueBlox</title>
+<title>Pay for your order, HueBlox</title>
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700&family=Playball&display=swap">
@@ -27,20 +27,20 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
   <p class="paper" id="msg" role="status">Loading your order.</p>
   <div class="paper" id="box" hidden>
     <div id="left">
-      <canvas id="qr" role="img" aria-label="GCash QR code"></canvas>
+      <canvas id="qr" role="img" aria-label="Payment QR code"></canvas>
       <button class="main" id="save" type="button">Save QR image</button>
       <a class="main" id="open" hidden>Open GCash</a>
       <p class="hint" id="tip" hidden>If a button does nothing, open this page in Chrome or Safari.</p>
     </div>
     <div>
-      <h1>Pay with GCash</h1>
+      <h1 id="how"></h1>
       <p class="big" id="total"></p>
       <p class="hint" id="info"></p>
       <ol>
         <li id="s1">Save the QR image, or scan it from another phone.</li>
-        <li>Open GCash, tap QR and upload the image.</li>
+        <li id="s2"></li>
         <li>Check that the receiver is <b>MA**A TE***A F.</b></li>
-        <li>GCash fills in <b id="amount"></b> for you. If the amount is empty, type <span id="amount2"></span>.</li>
+        <li><span id="app"></span> fills in <b id="amount"></b> for you. If the amount is empty, type <span id="amount2"></span>.</li>
         <li>Send it and keep your receipt.</li>
       </ol>
       <p>We check each payment by hand. Your order changes after we see the money.</p>
@@ -86,7 +86,7 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
   if(android||ios){
     const store='https://play.google.com/store/apps/details?id=com.globe.gcash.android';
     $('open').href=android?'intent://#Intent;scheme=gcash;package=com.globe.gcash.android;S.browser_fallback_url='+encodeURIComponent(store)+';end':'gcash://';
-    $('open').hidden=$('tip').hidden=false;
+    $('tip').hidden=false;
     $('s1').textContent=ios?'Tap Save QR image, then choose Save Image.':'Tap Save QR image.';
   }
   const load=async()=>{
@@ -96,12 +96,16 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
       if(r.status===404)throw 0;
       if(!r.ok)return;
       const o=await r.json();
-      if(o.status!=='waiting'||o.pay!=='GCash')return location.replace(home);
+      if(o.status!=='waiting'||!['GCash','QR Ph'].includes(o.pay))return location.replace(home);
       if(typeof makeQR==='undefined'){$('msg').textContent='The QR code did not load. Check your connection and reload this page.';return}
       const php='₱'+o.total.toLocaleString('en-PH');
       if($('total').textContent!==php)drawQR(o.total);
       $('total').textContent=$('amount').textContent=$('amount2').textContent=php;
       $('info').textContent=`Order ${o.code}, ${o.amount.toLocaleString('en-PH')} Robux`;
+      const own=o.pay==='GCash';
+      $('how').textContent='Pay with '+o.pay;$('app').textContent=own?'GCash':'Your app';
+      $('s2').textContent=own?'Open GCash, tap QR and upload the image.':'Open your bank or e-wallet app and upload the image to its QR scanner. Your app may add a fee.';
+      $('open').hidden=!own||!(android||ios);
       $('back').href=home;$('msg').hidden=true;$('box').hidden=false;
     }catch(e){if(e===0){$('msg').textContent='We could not find this order. Go back to HueBlox and create it again.';clearInterval(timer)}}
   };

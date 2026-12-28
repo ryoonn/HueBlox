@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>HueBlox</title>
-<meta name="description" content="A Robux top-up order page with prices in Philippine pesos. Buyers type a Roblox username, pick 50 to 1,000 Robux, choose GCash, Maya or SPay, and copy a finished order to send to the seller. Painted lily pond header, paper-coloured form and purple price tags. Also known as a price list, game top-up store or voucher shop.">
+<meta name="description" content="A Robux top-up order page with prices in Philippine pesos. Buyers type a Roblox username, pick 50 to 1,000 Robux, then pay at checkout with GCash or QR Ph and follow the order status. Painted lily pond header, paper-coloured form and purple price tags. Also known as a price list, game top-up store or voucher shop.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700&family=Playball&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -35,11 +35,7 @@
         <div class="amounts" id="amounts"></div>
       </fieldset>
       <fieldset>
-        <legend>3. Choose how you will pay</legend>
-        <div class="pay" id="pay"></div>
-      </fieldset>
-      <fieldset>
-        <legend>4. Add a contact, if you want</legend>
+        <legend>3. Add a contact, if you want</legend>
         <input class="field" id="contact" aria-label="Contact" autocomplete="off" maxlength="80" placeholder="Mobile number, email or Messenger name">
         <p class="hint">We use this to reach you about the order.</p>
       </fieldset>
@@ -50,11 +46,9 @@
         <div><dt>Username</dt><dd id="s-user">Not entered</dd></div>
         <div><dt>Amount</dt><dd id="s-amt"></dd></div>
         <div><dt>Price per 100</dt><dd id="s-rate"></dd></div>
-        <div><dt>Payment</dt><dd id="s-pay"></dd></div>
         <div class="total"><dt>Total</dt><dd id="s-total"></dd></div>
       </dl>
-      <button class="main" id="go">Create order</button>
-      <p class="err" id="ferr" role="alert"></p>
+      <button class="main" id="go">Go to checkout</button>
     </aside>
   </form>
   <section class="paper done" id="done" tabindex="-1" hidden>
@@ -67,13 +61,13 @@
     <p class="hint" id="copied" role="status"></p>
   </section>
 </div>
-<div class="bar"><div><span id="b-amt"></span><b id="b-total"></b></div><button class="main" form="f" id="go2">Create order</button></div>
+<div class="bar"><div><span id="b-amt"></span><b id="b-total"></b></div><button class="main" form="f" id="go2">Go to checkout</button></div>
 
 <section class="low" id="how"><div class="wrap">
   <h2>How to order</h2>
   <ol>
     <li><b>1. Choose</b>Enter your username and pick 50 to 1,000 Robux.</li>
-    <li><b>2. Pay</b>We open the payment page you chose.</li>
+    <li><b>2. Pay</b>Choose GCash or QR Ph at checkout.</li>
     <li><b>3. Follow</b>Your order shows when we receive the payment and start processing.</li>
     <li><b>4. Receive</b>We deliver the Robux to your username.</li>
   </ol>
@@ -82,7 +76,7 @@
   <h2>Questions</h2>
   <div>
     <details open><summary>Do you need my password?</summary><p>No. We only ask for your username. Don’t share your password or a login code with anyone who claims to sell for us.</p></details>
-    <details><summary>Which payments can I use?</summary><p>You can pay in Philippine pesos with GCash, Maya or SPay. We open the page you chose after you create the order.</p></details>
+    <details><summary>Which payments can I use?</summary><p>You can pay in Philippine pesos with GCash. You can also use QR Ph from Maya, ShopeePay or a bank app.</p></details>
     <details><summary>I typed the wrong username. What now?</summary><p>Create a new order with the right username before you pay. If you already paid, message our customer service with your order code.</p></details>
     <details><summary>Can I buy more than 1,000 Robux?</summary><p>The price list stops at 1,000. Ask our customer service about a larger amount.</p></details>
   </div>
