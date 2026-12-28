@@ -1,0 +1,83 @@
+const STATUS = ['waiting', 'paid', 'processing', 'delivered', 'cancelled'];
+const HOUR = 3600e3;
+const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+const newCode = () => {
+  const abc = 'ABCDEFGHJKMNPQRSTVWXYZ23456789', out = [];
+  while (out.length < 10) for (const b of crypto.getRandomValues(new Uint8Array(16))) if (b < 240 && out.length < 10) out.push(abc[b % 30]);
+  return 'HB-' + out.join('');
+};
+
+// Prices and payment names come from shop.js, so the buyer cannot send a made-up total.
+const readShop = async (env, url) => {
+  const text = await (await env.ASSETS.fetch(new URL('/shop.js', url))).text();
+  return {
+    prices: new Map([...text.matchAll(/\[\s*(\d+)\s*,\s*(\d+(?:\.\d+)?)\s*\]/g)].map(m => [+m[1], +m[2]])),
+    payments: [...(text.match(/payments:\s*\[([^\]]*)\]/)?.[1] || '').matchAll(/'([^']+)'/g)].map(m => m[1]),
+  };
+};
+
+const createOrder = async (req, env, ip) => {
+  const b = await req.json().catch(() => null);
+  const username = String(b?.username || ''), contact = String(b?.contact || '').trim().slice(0, 80);
+  const shop = await readShop(env, req.url), total = shop.prices.get(b?.amount);
+  if (!/^\w{3,20}$/.test(username) || total === undefined || !shop.payments.includes(b.pay)) return json({ error: 'Check the username, amount and payment.' }, 400);
+  const now = Date.now();
+  const recent = await env.DB.prepare('SELECT count(*) AS n FROM orders WHERE ip = ? AND created_at > ?').bind(ip, now - HOUR).first('n');
+  if (recent >= 10) return json({ error: 'Too many orders from this connection.' }, 429);
+  const code = newCode();
+  await env.DB.prepare('INSERT INTO orders (code, username, amount, total, pay, contact, status, created_at, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(code, username, b.amount, total, b.pay, contact, 'waiting', now, ip).run();
+  return json({ code, amount: b.amount, total, pay: b.pay, status: 'waiting' }, 201);
+};
+
+const isAdmin = async (req, env, ip) => {
+  if (!env.ADMIN_KEY || env.ADMIN_KEY.length < 12) return json({ error: 'Set ADMIN_KEY (12 characters or more) in Cloudflare first.' }, 503);
+  const since = Date.now() - HOUR / 4;
+  if (await env.DB.prepare('SELECT count(*) AS n FROM fails WHERE ip = ? AND at > ?').bind(ip, since).first('n') >= 10) return json({ error: 'Too many wrong tries. Wait 15 minutes.' }, 429);
+  const given = (req.headers.get('authorization') || '').replace(/^Bearer /, '');
+  if (await sha(given) === await sha(env.ADMIN_KEY)) return null;
+  await env.DB.batch([env.DB.prepare('DELETE FROM fails WHERE at <= ?').bind(since), env.DB.prepare('INSERT INTO fails (ip, at) VALUES (?, ?)').bind(ip, Date.now())]);
+  return json({ error: 'Wrong admin password.' }, 401);
+};
+
+const setStatus = async (req, env, code) => {
+  const status = (await req.json().catch(() => null))?.status, step = STATUS.indexOf(status);
+  if (step < 0) return json({ error: 'Unknown status.' }, 400);
+  const o = await env.DB.prepare('SELECT * FROM orders WHERE code = ?').bind(code).first();
+  if (!o) return json({ error: 'Order not found.' }, 404);
+  const now = Date.now(), at = (i, old) => status === 'cancelled' ? old : step >= i ? old || now : null;
+  await env.DB.prepare('UPDATE orders SET status = ?, paid_at = ?, processing_at = ?, delivered_at = ? WHERE code = ?')
+    .bind(status, at(1, o.paid_at), at(2, o.processing_at), at(3, o.delivered_at), code).run();
+  return json({ code, status });
+};
+
+export default {
+  async fetch(req, env) {
+    const path = new URL(req.url).pathname;
+    if (!path.startsWith('/api/')) return env.ASSETS.fetch(req);
+    try {
+      const ip = await sha((env.ADMIN_KEY || '') + (req.headers.get('cf-connecting-ip') || ''));
+      if (path === '/api/orders' && req.method === 'POST') return await createOrder(req, env, ip);
+      let m = path.match(/^\/api\/orders\/(HB-[A-Z0-9]{10})$/);
+      if (m && req.method === 'GET') {
+        const o = await env.DB.prepare('SELECT code, amount, total, pay, status, paid_at, processing_at, delivered_at FROM orders WHERE code = ?').bind(m[1]).first();
+        return o ? json(o) : json({ error: 'Order not found.' }, 404);
+      }
+      if (path.startsWith('/api/admin/')) {
+        const refused = await isAdmin(req, env, ip);
+        if (refused) return refused;
+        if (path === '/api/admin/orders' && req.method === 'GET') {
+          const { results } = await env.DB.prepare('SELECT code, username, amount, total, pay, contact, status, created_at FROM orders ORDER BY created_at DESC LIMIT 200').all();
+          return json(results);
+        }
+        m = path.match(/^\/api\/admin\/orders\/(HB-[A-Z0-9]{10})$/);
+        if (m && req.method === 'PATCH') return await setStatus(req, env, m[1]);
+      }
+      return json({ error: 'Not found.' }, 404);
+    } catch (e) {
+      console.error(e);
+      return json({ error: 'The shop could not reach its order list.' }, 500);
+    }
+  },
+};

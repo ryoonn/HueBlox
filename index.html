@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700&family=Playball&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="order.css">
 </head>
 <body>
 
@@ -56,11 +57,16 @@
     </aside>
   </form>
   <section class="paper done" id="done" tabindex="-1" hidden>
-    <h2>Send us this order</h2>
-    <p class="hint">Copy the text, then send it to our contact person on Discord. Pay after we reply with the payment details.</p>
-    <pre id="msg"></pre>
-    <div class="row"><button class="main" id="copy" type="button">Copy order</button><a class="main" data-discord target="_blank" rel="noopener">Message contact person</a></div>
-    <p class="hint" id="copied" role="status"></p>
+    <h2 id="d-title"></h2>
+    <p class="hint" id="d-sum"></p>
+    <ol class="track" id="track"><li>Payment received<small></small></li><li>Processing<small></small></li><li>Delivered<small></small></li></ol>
+    <p class="now" id="now" role="status"></p>
+    <div id="send">
+      <p class="hint" id="hint"></p>
+      <pre id="msg"></pre>
+      <div class="row"><a class="main" id="payb" target="_blank" rel="noopener" hidden></a><button class="main" id="copy" type="button">Copy order</button><a class="main" data-discord target="_blank" rel="noopener">Message contact person</a></div>
+      <p class="hint" id="copied" role="status"></p>
+    </div>
   </section>
 </div>
 <div class="bar"><div><span id="b-amt"></span><b id="b-total"></b></div><button class="main" form="f" id="go2">Create order</button></div>
@@ -71,7 +77,7 @@
     <li><b>1. Choose</b>Pick an amount from 50 to 1,000 Robux.</li>
     <li><b>2. Send</b>Give us your Roblox username with the order.</li>
     <li><b>3. Pay</b>Use GCash, Maya or SPay.</li>
-    <li><b>4. Wait</b>We deliver the Robux to your username.</li>
+    <li><b>4. Wait</b>We deliver the Robux to your username. Your order shows each step.</li>
   </ol>
 </div></section>
 <section class="qa" id="questions"><div class="wrap">
@@ -92,6 +98,7 @@
 </div></footer>
 
 <script src="shop.js"></script>
+<script src="pond.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

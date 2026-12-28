@@ -1,20 +1,4 @@
 {
-  let s=7;const r=()=>(s=s*16807%2147483647)/2147483647,pick=a=>a[r()*a.length|0];
-  const top=['#7fa56b','#4f7f5b','#a9bf7c','#39695f','#6f8fb0'],mid=['#5b9cc0','#3a78a3','#8fb6cf','#7c7fb5','#4a8f94','#2c6289'],low=['#24597e','#3a7ca3','#5a6aa3','#2f7f86','#6fa3c4'];
-  let o='';
-  for(let i=0;i<620;i++){
-    const y=r()*520,x=r()*1240-20,w=24+r()*70,c=pick(y<110?top:y<330?mid:low);
-    o+=`<path d="M${x|0} ${y|0}q${w/2|0} ${(r()*12-6)|0} ${w|0} ${(r()*6-3)|0}" stroke="${c}" stroke-width="${(4+r()*9).toFixed(1)}" stroke-linecap="round" fill="none" opacity="${(.35+r()*.45).toFixed(2)}"/>`;
-  }
-  const pad=(x,y,w,c)=>`<g transform="translate(${x} ${y}) scale(${w/100})"><ellipse cx="4" cy="9" rx="100" ry="32" fill="#173f5a" opacity=".55"/><path d="M8 0 96-13A100 32 0 1 0 98 9Z" fill="${c}"/><path d="M-88-13A100 32 0 0 1 62-25" stroke="#d3dfa0" stroke-width="5" stroke-linecap="round" fill="none" opacity=".75"/><path d="M4 0-70-10M4 0-50 18M4 0 10 27M4 0-20-26" stroke="#2f5d47" stroke-width="2.5" opacity=".5"/></g>`;
-  const petal=(a,l,c)=>`<path d="M0 0C-15 ${-l*.4} -9 ${-l*.85} 0 ${-l}C9 ${-l*.85} 15 ${-l*.4} 0 0Z" fill="${c}" transform="rotate(${a})"/>`;
-  const lily=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})"><ellipse cy="5" rx="50" ry="10" fill="#173f5a" opacity=".4"/>${[-78,78,-56,56].map(a=>petal(a,58,'#d9799b')).join('')}${[-36,36,-14,14].map(a=>petal(a,60,'#f2aec2')).join('')}${[-22,22,0].map(a=>petal(a,42,'#fde3e8')).join('')}<ellipse cy="-8" rx="9" ry="7" fill="#f0c552"/></g>`;
-  o+=pad(700,205,62,'#6f9a62')+pad(850,190,48,'#86ab6b')+pad(1090,215,70,'#5f8d5f')+lily(842,186,.55)
-    +pad(790,315,112,'#6c9d5f')+pad(1010,295,92,'#83ad66')+pad(1150,350,105,'#5b8c5d')+lily(1000,288,1.15)+lily(770,310,.8)
-    +pad(900,415,140,'#79a862')+pad(560,400,80,'#5f9163')+pad(130,425,100,'#6c9d5f')+pad(320,455,75,'#83ad66')+lily(930,406,1.5)+lily(118,418,.75);
-  document.getElementById('pond').innerHTML=o;
-}
-{
   const PRICES=SHOP.prices,PAYMENTS=SHOP.payments;
   document.querySelectorAll('[data-discord]').forEach(a=>a.href=SHOP.discord);
 
@@ -31,10 +15,44 @@
     $('s-pay').textContent=o.pay;
     $('s-total').textContent=$('b-total').textContent=php(o.p);
   };
+  const LINE={waiting:'Waiting for your payment.',paid:'We received your payment.',processing:'We are processing your Robux.',delivered:'We delivered your Robux. Check your Roblox account.',cancelled:'This order is cancelled. Message us if you have a question.'};
+  let current=null,timer;
+  const store=v=>{try{localStorage.setItem('hb-order',JSON.stringify(v))}catch{}};
+  const stored=()=>{try{return JSON.parse(localStorage.getItem('hb-order'))}catch{return null}};
+  // A payment link can hold {amount} and {order}, or be a list with one link per Robux amount.
+  const payLink=o=>{
+    let l=SHOP.paymentLinks?.[o.pay];
+    if(l&&typeof l==='object')l=l[o.amount];
+    l=String(l||'').replaceAll('{amount}',o.total).replaceAll('{order}',o.code||'');
+    return l.startsWith('https://')?l:'';
+  };
+  // o: order from the shop, text: the message to copy (only on the device that ordered)
+  const show=(o,text)=>{
+    current=o;
+    const link=o.status==='waiting'?payLink(o):'',at=[o.paid_at,o.processing_at,o.delivered_at];
+    $('d-title').textContent=o.code?'Order '+o.code:'Send us this order';
+    $('d-sum').textContent=`${n(o.amount)} Robux, ${php(o.total)}, ${o.pay}`;
+    $('track').hidden=!o.code||o.status==='cancelled';
+    [...$('track').children].forEach((li,i)=>{li.className=at[i]?'ok':'';li.querySelector('small').textContent=at[i]?new Date(at[i]).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):''});
+    $('now').textContent=o.code?LINE[o.status]:'We could not save this order for tracking, but you can still send it to us.';
+    $('send').hidden=o.status!=='waiting';
+    $('hint').textContent=link?'Pay with the button, then send us this order on Discord with your receipt.':'Send this order to our contact person on Discord. Pay after we reply with the payment details.';
+    $('payb').hidden=!link;if(link){$('payb').href=link;$('payb').textContent='Pay '+php(o.total)+' with '+o.pay}
+    $('msg').hidden=$('copy').hidden=!text;if(text)$('msg').textContent=text;
+    $('done').hidden=false;
+  };
+  const poll=()=>{
+    clearInterval(timer);
+    timer=setInterval(async()=>{
+      if(document.hidden||!current?.code)return;
+      if(['delivered','cancelled'].includes(current.status))return clearInterval(timer);
+      try{const r=await fetch('/api/orders/'+current.code);if(r.ok){const o=await r.json();if(o.code===current.code&&o.status!==current.status)show(o,$('msg').textContent)}}catch{}
+    },15000);
+  };
   const clear=()=>{$('uerr').textContent='';$('username').removeAttribute('aria-invalid')};
-  $('f').addEventListener('input',e=>{if(e.target.id==='username')clear();$('done').hidden=true;draw()});
+  $('f').addEventListener('input',e=>{if(e.target.id==='username')clear();draw()});
   $('f').addEventListener('change',draw);
-  $('f').addEventListener('submit',e=>{
+  $('f').addEventListener('submit',async e=>{
     e.preventDefault();
     const o=read();
     if(!/^\w{3,20}$/.test(o.user)){
@@ -42,13 +60,34 @@
       $('username').setAttribute('aria-invalid','true');$('username').focus();return;
     }
     clear();
-    $('msg').textContent=`Robux order\nUsername: ${o.user}\nAmount: ${n(o.q)} Robux\nTotal: ${php(o.p)}\nPayment: ${o.pay}`+(o.contact?`\nContact: ${o.contact}`:'');
+    const go=[$('go'),$('go2')];go.forEach(b=>b.disabled=true);
+    let saved={amount:o.q,total:o.p,pay:o.pay,status:'waiting'};
+    try{
+      const r=await fetch('/api/orders',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:o.user,amount:o.q,pay:o.pay,contact:o.contact})});
+      if(r.ok)saved=await r.json();
+    }catch{}
+    go.forEach(b=>b.disabled=false);
+    const text=[saved.code?'Robux order '+saved.code:'Robux order','Username: '+o.user,`Amount: ${n(saved.amount)} Robux`,'Total: '+php(saved.total),'Payment: '+saved.pay,o.contact&&'Contact: '+o.contact,saved.code&&`Status: ${location.origin}/?order=${saved.code}`].filter(Boolean).join('\n');
+    if(saved.code)store({code:saved.code,text});
     $('copied').textContent='';
-    $('done').hidden=false;$('done').focus({preventScroll:true});$('done').scrollIntoView({block:'start'});
+    show(saved,text);poll();
+    $('done').focus({preventScroll:true});$('done').scrollIntoView({block:'start'});
   });
   $('copy').addEventListener('click',async()=>{
     try{await navigator.clipboard.writeText($('msg').textContent);$('copied').textContent='Order copied. Paste it in a message to our contact person.'}
     catch{getSelection().selectAllChildren($('msg'));$('copied').textContent='Your browser blocked copying. The text is selected, so copy it by hand.'}
   });
   draw();
+
+  // Reopen an order from its status link, or the last one made on this device.
+  (async()=>{
+    const old=stored(),asked=new URLSearchParams(location.search).get('order'),code=asked||old?.code;
+    if(!/^HB-[A-Z0-9]{10}$/.test(code||''))return;
+    try{
+      const r=await fetch('/api/orders/'+code);if(!r.ok||current)return;
+      const o=await r.json();
+      show(o,old?.code===code?old.text:'');poll();
+      if(asked)$('done').scrollIntoView({block:'start'});
+    }catch{}
+  })();
 }

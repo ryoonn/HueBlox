@@ -2,6 +2,13 @@
 const SHOP = {
   discord: 'https://discord.com/users/1377967260047638558',
   payments: ['GCash', 'Maya', 'SPay'],
+  // Paste a payment link that starts with https:// between the quotes.
+  // {amount} becomes the total in PHP and {order} becomes the order code.
+  paymentLinks: {
+    GCash: '',
+    Maya: '',
+    SPay: '',
+  },
   // [Robux, price in PHP]
   prices: [
     [50, 35],
