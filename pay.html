@@ -16,6 +16,7 @@ main{max-width:860px;margin:auto}
 #save,#open{width:100%;margin-top:12px;justify-content:center}
 h1{font-size:28px;line-height:1.15}
 .big{font-size:52px;font-weight:700;line-height:1.1;margin:10px 0 2px}
+#limit{display:inline-block;margin-top:12px;padding:6px 14px;border-radius:10px;background:color-mix(in srgb,#f2b01e 28%,var(--card))}#clock{font-variant-numeric:tabular-nums}
 ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
 .row a{margin-top:6px}
 @media(max-width:720px){#box{grid-template-columns:minmax(0,1fr)}#left{max-width:300px;width:100%;margin:auto}}
@@ -36,6 +37,7 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
       <h1 id="how"></h1>
       <p class="big" id="total"></p>
       <p class="hint" id="info"></p>
+      <p id="limit" role="timer">Pay within <b id="clock"></b></p>
       <ol>
         <li id="s1">Save the QR image, or scan it from another phone.</li>
         <li id="s2"></li>
@@ -68,7 +70,7 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
     return out+c.toString(16).toUpperCase().padStart(4,'0');
   };
   const ua=navigator.userAgent,android=/Android/i.test(ua),ios=/iPhone|iPad|iPod/.test(ua)||/Mac/.test(ua)&&navigator.maxTouchPoints>1;
-  let file;
+  let file,end=0;
   const drawQR=total=>{
     const q=makeQR(withAmount(total)),n=q.length,s=16,c=$('qr'),g=c.getContext('2d');
     c.width=c.height=(n+8)*s;
@@ -98,6 +100,7 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
       const o=await r.json();
       if(o.status!=='waiting'||!['GCash','QR Ph'].includes(o.pay))return location.replace(home);
       if(typeof makeQR==='undefined'){$('msg').textContent='The QR code did not load. Check your connection and reload this page.';return}
+      end=Date.now()+o.left;tick();
       const php='₱'+o.total.toLocaleString('en-PH');
       if($('total').textContent!==php)drawQR(o.total);
       $('total').textContent=$('amount').textContent=$('amount2').textContent=php;
@@ -109,6 +112,13 @@ ol{padding-left:22px;margin:18px 0}li{margin-bottom:8px}
       $('back').href=home;$('msg').hidden=true;$('box').hidden=false;
     }catch(e){if(e===0){$('msg').textContent='We could not find this order. Go back to HueBlox and create it again.';clearInterval(timer)}}
   };
+  const tick=()=>{
+    if(!end)return;
+    const s=Math.max(0,Math.ceil((end-Date.now())/1000));
+    $('clock').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+    if(!s){end=0;load()}
+  };
+  setInterval(tick,1000);
   const timer=setInterval(()=>{if(!document.hidden)load()},15000);
   load();
 }

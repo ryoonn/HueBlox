@@ -13,7 +13,7 @@
     $('s-rate').textContent='₱'+(o.p/o.q*100).toFixed(2);
     $('s-total').textContent=$('b-total').textContent=php(o.p);
   };
-  const LINE={waiting:'Waiting for your payment.',paid:'We received your payment.',processing:'We are processing your Robux.',delivered:'We delivered your Robux. Check your Roblox account.',cancelled:'This order is cancelled. Message us if you have a question.'};
+  const LINE={waiting:'Waiting for your payment.',paid:'We received your payment.',processing:'We are processing your Robux.',delivered:'We delivered your Robux. Check your Roblox account.',expired:'The 1 hour to pay is over. Do not pay with the old QR code.',cancelled:'This order is cancelled. Message us if you have a question.'};
   let current=null,timer;
   const stored=()=>{try{return JSON.parse(localStorage.getItem('hb-order'))}catch{return null}};
   // A payment link can hold {amount} and {order}, or be a list with one link per Robux amount.
@@ -26,23 +26,25 @@
   const show=o=>{
     current=o;
     const link=o.status==='waiting'?payLink(o):'',at=[o.paid_at,o.processing_at,o.delivered_at],on={waiting:0,paid:1,processing:1}[o.status];
-    $('done').dataset.s=o.status;
+    $('done').dataset.s=o.status==='expired'?'cancelled':o.status;
     $('d-title').textContent='Order '+o.code;
     $('d-sum').textContent=`${n(o.amount)} Robux, ${php(o.total)}, ${o.pay}`;
-    $('track').hidden=o.status==='cancelled';
+    $('track').hidden=['expired','cancelled'].includes(o.status);
     [...$('track').children].forEach((li,i)=>{li.className=i===on?'on':at[i]?'ok':'';li.querySelector('small').textContent=at[i]?new Date(at[i]).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):''});
     $('now').textContent=LINE[o.status];
-    $('hint').hidden=o.status!=='waiting';
-    $('hint').textContent=link?'Not paid yet? Use the button. This page changes after we confirm your payment.':`We cannot take ${o.pay} payments here. Ask our customer service for help.`;
+    $('hint').hidden=!['waiting','expired'].includes(o.status);
+    $('hint').textContent=o.status==='expired'?'Did you pay in time? Keep your receipt and message our customer service. We still check your payment.':link?`Pay before ${new Date(Date.now()+o.left).toLocaleTimeString([],{timeStyle:'short'})}. This page changes after we confirm your payment.`:`We cannot take ${o.pay} payments here. Ask our customer service for help.`;
     $('payb').hidden=!link;if(link){$('payb').href=link;$('payb').textContent='Pay '+php(o.total)+' with '+o.pay}
     $('done').hidden=false;
     // A finished order shows once. The next visit starts with a clean page; the status link still opens it.
-    const end=['delivered','cancelled'].includes(o.status);
-    $('shut').hidden=!end;
-    if(end){
-      if(stored()?.code===o.code)localStorage.removeItem('hb-order');
-      history.replaceState(null,'','/');
-    }
+    // An expired order stays for a day, because the buyer may have paid in time.
+    const end=['delivered','cancelled'].includes(o.status)||o.left<-23*3600e3;
+    $('shut').hidden=!end&&o.status!=='expired';
+    if(end)forget(o);
+  };
+  const forget=o=>{
+    if(stored()?.code===o.code)localStorage.removeItem('hb-order');
+    history.replaceState(null,'','/');
   };
   const poll=()=>{
     clearInterval(timer);
@@ -71,7 +73,7 @@
     try{await navigator.clipboard.writeText(url);$('copied').textContent='Status link copied. Open it to check this order again.'}
     catch{$('copied').textContent=url}
   });
-  $('shut').addEventListener('click',()=>{current=null;$('done').hidden=true;$('copied').textContent='';$('order').scrollIntoView({block:'start'});$('username').focus({preventScroll:true})});
+  $('shut').addEventListener('click',()=>{forget(current);current=null;$('done').hidden=true;$('copied').textContent='';$('order').scrollIntoView({block:'start'});$('username').focus({preventScroll:true})});
   draw();
 
   // Reopen an order from its status link, or the last one made on this device.

@@ -20,8 +20,8 @@
         el('p', `${o.code}, ${o.pay}, ${new Date(o.created_at).toLocaleString()}`));
       if (o.contact) info.append(el('p', 'Contact: ' + o.contact));
       steps.append(...Object.entries(LABELS).map(([s, label]) => {
-        const b = el('button', label, { onclick: () => change(o, s) });
-        b.setAttribute('aria-pressed', o.status === s);
+        const late = s === 'waiting' && o.status === 'expired', b = el('button', late ? 'Expired' : label, { onclick: () => late || change(o, s) });
+        b.setAttribute('aria-pressed', late || o.status === s);
         return b;
       }));
       card.append(info, steps);

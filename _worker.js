@@ -1,5 +1,11 @@
 const STATUS = ['waiting', 'paid', 'processing', 'delivered', 'cancelled'];
 const HOUR = 3600e3;
+// Buyers have this long to pay. A late order reads as "expired", but the seller can still mark it as paid.
+const PAY_TIME = HOUR;
+const timed = o => {
+  const left = o.created_at + PAY_TIME - Date.now();
+  return o.status === 'waiting' ? { ...o, left, status: left > 0 ? 'waiting' : 'expired' } : o;
+};
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const newCode = () => {
@@ -26,7 +32,7 @@ const notify = async (env, origin, o) => {
   if (o.contact) fields.push(['Contact', code(o.contact)]);
   const body = JSON.stringify({
     content: `New order: ${robux}, ${php}, ${o.pay}`,
-    embeds: [{ title: 'Order ' + o.code, url: origin + '/admin', color: 0x735a9c, fields: fields.map(([name, value]) => ({ name, value, inline: true })), footer: { text: 'Not paid yet. Check the money before you mark it as received.' } }],
+    embeds: [{ title: 'Order ' + o.code, url: origin + '/admin', color: 0x735a9c, fields: fields.map(([name, value]) => ({ name, value, inline: true })), footer: { text: 'Not paid yet. The buyer has 1 hour. Check the money before you mark it as received.' } }],
     allowed_mentions: { parse: [] },
   });
   for (let i = 0; i < 2; i++) {
@@ -109,14 +115,14 @@ export default {
       }
       let m = path.match(/^\/api\/orders\/(HB-[A-Z0-9]{10})$/);
       if (m && req.method === 'GET') {
-        const o = await env.DB.prepare('SELECT code, amount, total, pay, status, paid_at, processing_at, delivered_at FROM orders WHERE code = ?').bind(m[1]).first();
-        return o ? json(o) : json({ error: 'Order not found.' }, 404);
+        const o = await env.DB.prepare('SELECT code, amount, total, pay, status, created_at, paid_at, processing_at, delivered_at FROM orders WHERE code = ?').bind(m[1]).first();
+        return o ? json(timed(o)) : json({ error: 'Order not found.' }, 404);
       }
       if (path.startsWith('/api/admin/')) {
         if (!await loggedIn(req, env)) return json({ error: 'Log in first.' }, 401);
         if (path === '/api/admin/orders' && req.method === 'GET') {
           const { results } = await env.DB.prepare('SELECT code, username, amount, total, pay, contact, status, created_at FROM orders ORDER BY created_at DESC LIMIT 200').all();
-          return json(results);
+          return json(results.map(timed));
         }
         m = path.match(/^\/api\/admin\/orders\/(HB-[A-Z0-9]{10})$/);
         if (m && req.method === 'PATCH') return await setStatus(req, env, m[1]);
